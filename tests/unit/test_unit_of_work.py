@@ -40,6 +40,8 @@ async def test_listener_runs_outside_the_transaction():
         user_profile_repo=None,
         suggestion_repo=None,
         media_repo=None,
+        broadcast_repo=None,
+        broadcast_recipient_repo=None,
     )
     probe = Probe(uow, journal, redis)
     registry.add(probe)
