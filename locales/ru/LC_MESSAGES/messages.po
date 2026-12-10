@@ -176,9 +176,7 @@ msgstr ""
 "{authors}"
 
 msgid "top_authors_row"
-msgstr ""
-"{marker} <b>{name}</b>\n"
-"   ✦ {accepted}"
+msgstr "{marker} <b>{name}</b>"
 
 msgid "top_authors_empty"
 msgstr "Пока никто не получил принятых постов 😢"
