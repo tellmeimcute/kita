@@ -64,3 +64,6 @@ class UserProfileService(BaseService):
         demoted = await self.repo.demote_admins()
         logger.info("Demoted {} admins for bot {}", demoted, self.bot.id)
         return demoted
+
+    async def active_count(self) -> int:
+        return await self.repo.active_count()
