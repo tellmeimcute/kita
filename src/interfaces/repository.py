@@ -12,6 +12,7 @@ from database.dto import (
     SendResult,
     SuggestionBaseDTO,
     SuggestionFullDTO,
+    TopAuthor,
     UserBotDTO,
     UserBotStats,
     UserDTO,
@@ -108,6 +109,8 @@ class SuggestionRepositoryProtocol(Protocol):
     async def user_stats(self, user_id: int) -> UserStats | None: ...
 
     async def count(self) -> int: ...
+
+    async def top_authors(self, limit: int = 10) -> Sequence[TopAuthor]: ...
 
 
 class MediaRepositoryProtocol(Protocol):

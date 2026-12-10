@@ -8,6 +8,7 @@ from .key_builder import (
 from .repos import (
     IntRedis,
     TgMessageRedis,
+    TopAuthorsRedis,
     UserBotRedis,
     UserBotStatsRedis,
     UserProfileRedis,
@@ -23,6 +24,7 @@ __all__ = (
     "RedisKey",
     "IntRedis",
     "TgMessageRedis",
+    "TopAuthorsRedis",
     "UserBotRedis",
     "UserBotStatsRedis",
     "UserProfileRedis",

@@ -8,6 +8,7 @@ from core.config import Config
 from database.redis import (
     IntRedis,
     TgMessageRedis,
+    TopAuthorsRedis,
     UserBotRedis,
     UserBotStatsRedis,
     UserProfileRedis,
@@ -21,6 +22,7 @@ class RedisProvider(Provider):
 
     int_redis = provide(IntRedis)
     user_stats_redis = provide(UserStatsRedis)
+    top_authors_redis = provide(TopAuthorsRedis)
     userbot_stats_redis = provide(UserBotStatsRedis)
     user_redis = provide(UserRedis)
     user_profile_redis = provide(UserProfileRedis)

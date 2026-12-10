@@ -15,6 +15,7 @@ from database.dto import (
     SendResult,
     SuggestionBaseDTO,
     SuggestionFullDTO,
+    TopAuthor,
     UserBotDTO,
     UserDTO,
     UserProfileDTO,
@@ -87,6 +88,8 @@ class SuggestionServiceProtocol(Protocol):
     async def decline_pending_by_author(self, author_id: int) -> Sequence[int]: ...
 
     async def get_user_stats(self, user_dto: UserDTO) -> UserStats: ...
+
+    async def get_top_authors(self, limit: int = 10) -> Sequence[TopAuthor]: ...
 
 
 class SuggestionQueueProtocol(Protocol):

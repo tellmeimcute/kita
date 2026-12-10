@@ -7,7 +7,7 @@ from loguru import logger
 from core.consts import SUGGESTION_CAPTION_LIMIT, SUGGESTION_TEXT_LIMIT
 from core.exceptions import UnsupportedPayload
 from core.schemas.objects import UserStats
-from database.dto import SuggestionBaseDTO, SuggestionFullDTO, UserDTO
+from database.dto import SuggestionBaseDTO, SuggestionFullDTO, TopAuthor, UserDTO
 from database.enums import SuggestionStatus
 from interfaces import BotContextProtocol, SuggestionRepositoryProtocol
 from utils.message_parser import MessageParser
@@ -51,6 +51,9 @@ class SuggestionService(BaseService):
 
     async def get_active_ids(self, limit: int = 10, offset: int = 0) -> Sequence[int]:
         return await self.repo.get_active_ids(limit, offset)
+
+    async def get_top_authors(self, limit: int = 10) -> Sequence[TopAuthor]:
+        return await self.repo.top_authors(limit)
 
     async def get_active_by_id(self, suggestion_id: int) -> SuggestionFullDTO | None:
         return await self.repo.get_active_by_id(suggestion_id)

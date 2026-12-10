@@ -6,9 +6,9 @@ from sqlalchemy import Result, func, select, update
 from sqlalchemy.orm import selectinload
 
 from core.schemas import MediaInfo, UserStats
-from database.dto import SuggestionBaseDTO, SuggestionFullDTO
+from database.dto import SuggestionBaseDTO, SuggestionFullDTO, TopAuthor, UserDTO
 from database.enums import SuggestionStatus
-from database.models import Media, Suggestion
+from database.models import Media, Suggestion, UserAlchemy
 
 from .base import BaseRepository
 
@@ -164,3 +164,47 @@ class SuggestionRepository(BaseRepository):
 
         count = await self._session.scalar(stmt)
         return count or 0
+
+    async def top_authors(self, limit: int = 10) -> Sequence[TopAuthor]:
+        author_stats = (
+            select(
+                Suggestion.author_id.label("author_id"),
+                func.count(Suggestion.id).label("total"),
+                func.count(Suggestion.id)
+                .filter(Suggestion.status == SuggestionStatus.ACCEPTED)
+                .label("accepted"),
+                func.count(Suggestion.id)
+                .filter(Suggestion.status == SuggestionStatus.DECLINED)
+                .label("declined"),
+            )
+            .where(Suggestion.bot_id == self.bot.id)
+            .group_by(Suggestion.author_id)
+            .subquery("author_stats")
+        )
+
+        stmt = (
+            select(
+                UserAlchemy,
+                author_stats.c.total,
+                author_stats.c.accepted,
+                author_stats.c.declined,
+            )
+            .join(author_stats, author_stats.c.author_id == UserAlchemy.user_id)
+            .where(author_stats.c.accepted > 0)
+            .order_by(
+                author_stats.c.accepted.desc(),
+                author_stats.c.total.desc(),
+                UserAlchemy.user_id,
+            )
+            .limit(limit)
+        )
+
+        rows = (await self._session.execute(stmt)).all()
+
+        return [
+            TopAuthor(
+                author=UserDTO.model_validate(user),
+                stats=UserStats(total=total, accepted=accepted, declined=declined),
+            )
+            for user, total, accepted, declined in rows
+        ]

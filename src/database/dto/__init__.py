@@ -8,6 +8,7 @@ from .broadcast import (
 from .media import MediaDTO
 from .result import Created
 from .suggestion import SuggestionBaseDTO, SuggestionFullDTO
+from .top_author import TopAuthor
 from .user import UserDTO
 from .user_profile import UserProfileDTO
 from .userbot import UserBotDTO
@@ -20,6 +21,7 @@ __all__ = (
     "BroadcastProgress",
     "FinalizeResult",
     "SendResult",
+    "TopAuthor",
     "UserDTO",
     "UserProfileDTO",
     "MediaDTO",

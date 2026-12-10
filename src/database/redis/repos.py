@@ -3,6 +3,7 @@ from pydantic import TypeAdapter
 
 from core.schemas.objects import UserStats
 from database.dto import (
+    TopAuthor,
     UserBotDTO,
     UserBotStats,
     UserDTO,
@@ -19,6 +20,11 @@ class IntRedis(BaseRedisRepository[int]):
 
 class UserStatsRedis(BaseRedisRepository[UserStats]):
     model = UserStats
+
+
+class TopAuthorsRedis(BaseRedisRepository[list[TopAuthor]]):
+    adapter = TypeAdapter(list[TopAuthor])
+    expiry = 3600
 
 
 class UserBotStatsRedis(BaseRedisRepository[UserBotStats]):

@@ -2,9 +2,9 @@ from collections.abc import Sequence
 from typing import Any
 
 from core.schemas import UserStats
-from database.dto import SuggestionBaseDTO, SuggestionFullDTO
+from database.dto import SuggestionBaseDTO, SuggestionFullDTO, TopAuthor
 from database.enums import SuggestionStatus
-from database.redis import CacheJournal, RedisKey, UserStatsRedis
+from database.redis import CacheJournal, RedisKey, TopAuthorsRedis, UserStatsRedis
 from interfaces import BotContextProtocol
 
 from ..suggestions import SuggestionRepository
@@ -12,21 +12,26 @@ from .base import CachedRepository
 
 
 class CachedSuggestionRepository(CachedRepository):
-    __slots__ = ("repo",)
+    __slots__ = ("_top_authors_redis", "repo")
 
     def __init__(
         self,
         bot_context: BotContextProtocol,
         user_stats_redis: UserStatsRedis,
+        top_authors_redis: TopAuthorsRedis,
         journal: CacheJournal,
         repo: SuggestionRepository,
     ):
         super().__init__(bot_context, user_stats_redis, journal)
+        self._top_authors_redis = top_authors_redis
         self.repo = repo
 
     def _get_user_stats_key(self, user_id: int):
         redis_key = RedisKey(bot_id=self.bot.id, user_id=user_id)
         return self._key_builder.build(redis_key, "user_stats")
+
+    def _get_top_authors_key(self, limit: int) -> str:
+        return f"kita:{self.bot.id}:top_authors:{limit}"
 
     async def get_by_id(self, suggestion_id: int) -> SuggestionFullDTO | None:
         return await self.repo.get_by_id(suggestion_id)
@@ -97,3 +102,15 @@ class CachedSuggestionRepository(CachedRepository):
 
     async def count(self) -> int:
         return await self.repo.count()
+
+    async def top_authors(self, limit: int = 10) -> Sequence[TopAuthor]:
+        key = self._get_top_authors_key(limit)
+
+        if (cached := await self._top_authors_redis.get(key)) is not None:
+            return cached
+
+        top_authors = await self.repo.top_authors(limit)
+        if top_authors:
+            await self._journal.set(self._top_authors_redis, key, list(top_authors))
+
+        return top_authors
