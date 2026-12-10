@@ -337,3 +337,53 @@ async def test_user_stats_cache_invalidated_on_verdict(
         stats = await ctx.suggestion_service.get_user_stats(ctx.author)
 
     assert (stats.total, stats.accepted, stats.declined) == (1, 1, 0)
+
+
+async def test_top_authors_not_cached_when_empty(suggestion_context: SuggestionServiceContext):
+    ctx = suggestion_context
+
+    async with ctx.uow.transaction():
+        assert await ctx.suggestion_service.get_top_authors() == []
+
+    assert await ctx.top_authors_redis.get(ctx.top_authors_key) is None
+
+
+async def test_top_authors_cached_after_commit(
+    suggestion_context: SuggestionServiceContext,
+    make_tg_message: Callable[..., Message],
+):
+    ctx = suggestion_context
+    created = await create_suggestion(ctx, make_tg_message(text="accepted"))
+
+    async with ctx.uow.transaction():
+        await ctx.suggestion_service.apply_verdict(created.id, SuggestionStatus.ACCEPTED)
+
+    async with ctx.uow.transaction():
+        expected = await ctx.suggestion_service.get_top_authors()
+
+    assert [item.author.user_id for item in expected] == [ctx.author.user_id]
+    assert await ctx.top_authors_redis.get(ctx.top_authors_key) == list(expected)
+
+
+async def test_top_authors_cache_is_not_invalidated_by_new_verdict(
+    suggestion_context: SuggestionServiceContext,
+    make_tg_message: Callable[..., Message],
+):
+    ctx = suggestion_context
+    first = await create_suggestion(ctx, make_tg_message(text="first"))
+    second = await create_suggestion(ctx, make_tg_message(text="second"))
+
+    async with ctx.uow.transaction():
+        await ctx.suggestion_service.apply_verdict(first.id, SuggestionStatus.ACCEPTED)
+
+    async with ctx.uow.transaction():
+        cached = await ctx.suggestion_service.get_top_authors()
+
+    async with ctx.uow.transaction():
+        await ctx.suggestion_service.apply_verdict(second.id, SuggestionStatus.ACCEPTED)
+
+    async with ctx.uow.transaction():
+        served_from_cache = await ctx.suggestion_service.get_top_authors()
+
+    assert cached[0].stats.accepted == 1
+    assert served_from_cache[0].stats.accepted == 1

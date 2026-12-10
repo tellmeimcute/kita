@@ -7,7 +7,7 @@ from dishka import AsyncContainer
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from database.dto import UserDTO
-from database.redis import UserProfileRedis, UserRedis, UserStatsRedis
+from database.redis import TopAuthorsRedis, UserProfileRedis, UserRedis, UserStatsRedis
 from database.repository import UserRepository
 from database.repository.cached import (
     CachedSuggestionRepository,
@@ -84,6 +84,8 @@ class SuggestionServiceContext:
     author: UserDTO
     stats_redis: UserStatsRedis
     stats_key: str
+    top_authors_redis: TopAuthorsRedis
+    top_authors_key: str
     session_maker: async_sessionmaker[AsyncSession]
 
 
@@ -109,5 +111,7 @@ async def suggestion_context(
         author=author,
         stats_redis=await request_container.get(UserStatsRedis),
         stats_key=suggestion_repo._get_user_stats_key(author.user_id),
+        top_authors_redis=await request_container.get(TopAuthorsRedis),
+        top_authors_key=suggestion_repo._get_top_authors_key(10),
         session_maker=await request_container.get(async_sessionmaker[AsyncSession]),
     )

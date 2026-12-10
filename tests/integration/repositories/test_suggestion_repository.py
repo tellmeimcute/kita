@@ -392,3 +392,107 @@ async def test_decline_pending_by_author_ignores_foreign_bot(
 
     assert declined == []
     assert (await load_suggestion(ctx, suggestion.id)).status is SuggestionStatus.PENDING
+
+
+async def create_suggestion_for(
+    ctx: RepositoryContext,
+    author_id: int,
+    status: SuggestionStatus = SuggestionStatus.PENDING,
+) -> SuggestionFullDTO:
+    async with ctx.uow.transaction():
+        created = await ctx.suggestion_repo.create(
+            author_id=author_id,
+            anonymous=False,
+            mediainfo=[MediaInfo("photo", "photo-1")],
+            caption="caption",
+            media_group_id=None,
+            forwarded_from=None,
+        )
+
+    if status is not SuggestionStatus.PENDING:
+        async with ctx.uow.transaction():
+            await ctx.suggestion_repo.apply_verdict(created.id, status)
+
+    return created
+
+
+async def test_top_authors_ranks_by_accepted_then_total(
+    repository_context: RepositoryContext,
+    user_dto_factory,
+):
+    ctx = repository_context
+    runner_up = user_dto_factory()
+    outsider = user_dto_factory()
+
+    async with ctx.uow.transaction():
+        await ctx.user_repo.create(runner_up)
+        await ctx.user_repo.create(outsider)
+
+    for _ in range(2):
+        await create_suggestion_for(ctx, ctx.test_user_dto.user_id, SuggestionStatus.ACCEPTED)
+    await create_suggestion_for(ctx, ctx.test_user_dto.user_id, SuggestionStatus.DECLINED)
+
+    await create_suggestion_for(ctx, runner_up.user_id, SuggestionStatus.ACCEPTED)
+    await create_suggestion_for(ctx, runner_up.user_id, SuggestionStatus.PENDING)
+    await create_suggestion_for(ctx, runner_up.user_id, SuggestionStatus.DECLINED)
+
+    for _ in range(4):
+        await create_suggestion_for(ctx, outsider.user_id, SuggestionStatus.PENDING)
+
+    async with ctx.uow.transaction():
+        top = await ctx.suggestion_repo.top_authors(limit=10)
+
+    assert [item.author.user_id for item in top] == [
+        ctx.test_user_dto.user_id,
+        runner_up.user_id,
+    ]
+    assert [item.stats.model_dump() for item in top] == [
+        {"total": 3, "accepted": 2, "declined": 1},
+        {"total": 3, "accepted": 1, "declined": 1},
+    ]
+    assert top[0].author.name == ctx.test_user_dto.name
+
+
+async def test_top_authors_skips_authors_without_accepted_posts(
+    repository_context: RepositoryContext,
+    user_dto_factory,
+):
+    ctx = repository_context
+    failed_author = user_dto_factory()
+
+    async with ctx.uow.transaction():
+        await ctx.user_repo.create(failed_author)
+
+    await create_suggestion_for(ctx, failed_author.user_id, SuggestionStatus.DECLINED)
+    await create_suggestion_for(ctx, failed_author.user_id, SuggestionStatus.PENDING)
+
+    async with ctx.uow.transaction():
+        top = await ctx.suggestion_repo.top_authors()
+
+    assert top == []
+
+
+async def test_top_authors_respects_limit(repository_context: RepositoryContext):
+    ctx = repository_context
+
+    await create_suggestion_for(ctx, ctx.test_user_dto.user_id, SuggestionStatus.ACCEPTED)
+
+    async with ctx.uow.transaction():
+        top = await ctx.suggestion_repo.top_authors(limit=1)
+
+    assert [item.author.user_id for item in top] == [ctx.test_user_dto.user_id]
+
+
+async def test_top_authors_ignores_foreign_bot(
+    repository_context: RepositoryContext,
+    bots: BotStack,
+    foreign_bot: MagicMock,
+):
+    ctx = repository_context
+
+    await create_suggestion_for(ctx, ctx.test_user_dto.user_id, SuggestionStatus.ACCEPTED)
+
+    async with bots.resolver.with_bot(foreign_bot.id), ctx.uow.transaction():
+        top = await ctx.suggestion_repo.top_authors()
+
+    assert top == []
