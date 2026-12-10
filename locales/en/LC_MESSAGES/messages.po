@@ -29,8 +29,8 @@ msgstr "⌚ Under moderation"
 
 msgid "suggestion_notify_admin_new"
 msgstr ""
-"🛑 New suggestion!\n"
-"<b>Author</b> {author[name]} {author[username]} ({author[user_id]})"
+"🛑 <b>New suggestion!</b>\n"
+"{author[name]} {author[username]} <code>{author[user_id]}</code>"
 
 msgid "suggestion_admin_viewer_info"
 msgstr ""
