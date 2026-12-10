@@ -1,3 +1,10 @@
+from .broadcast import (
+    BroadcastDTO,
+    BroadcastProgress,
+    BroadcastRecipientDTO,
+    FinalizeResult,
+    SendResult,
+)
 from .media import MediaDTO
 from .result import Created
 from .suggestion import SuggestionBaseDTO, SuggestionFullDTO
@@ -8,6 +15,11 @@ from .userbot_stats import UserBotStats
 
 __all__ = (
     "Created",
+    "BroadcastDTO",
+    "BroadcastRecipientDTO",
+    "BroadcastProgress",
+    "FinalizeResult",
+    "SendResult",
     "UserDTO",
     "UserProfileDTO",
     "MediaDTO",

@@ -228,6 +228,46 @@ msgstr ""
 "Успешно доставлено: <b>{delivered}</b>\n"
 "Не удалось доставить: <b>{failure}</b>\n"
 
+msgid "broadcast_report_cancelled"
+msgstr ""
+"Рассылка остановлена\n"
+"Пользователей в выборке: <b>{total}</b>\n"
+"Успешно доставлено: <b>{delivered}</b>\n"
+"Не доставлено: <b>{failure}</b>\n"
+
+msgid "broadcast_report_failed"
+msgstr ""
+"Рассылка не выполнена\n"
+"Пользователей в выборке: <b>{total}</b>\n"
+"Успешно доставлено: <b>{delivered}</b>\n"
+"Не доставлено: <b>{failure}</b>\n"
+"\n"
+"Причина: <code>{reason}</code>\n"
+
+msgid "broadcast_started"
+msgstr "🚀 Рассылка запущена"
+
+msgid "broadcast_already_started"
+msgstr "Эта рассылка уже запущена"
+
+msgid "broadcast_already_running"
+msgstr "Уже идёт другая рассылка. Дождитесь её завершения"
+
+msgid "broadcast_source_unavailable"
+msgstr "Это сообщение нельзя использовать для рассылки"
+
+msgid "broadcast_cancel_btn"
+msgstr "🛑 Отменить рассылку"
+
+msgid "broadcast_cancel_confirm_text"
+msgstr "Остановить текущую рассылку? Уже отправленные сообщения останутся у получателей."
+
+msgid "broadcast_cancelled"
+msgstr "Запрошена остановка рассылки"
+
+msgid "broadcast_not_running"
+msgstr "Нет активной рассылки"
+
 msgid "author_plus_origin"
 msgstr "{author_name} (источник: {forwarded_from})"
 

@@ -1,5 +1,7 @@
+from aiogram import F
 from aiogram_dialog import Dialog, LaunchMode, StartMode, Window
-from aiogram_dialog.widgets.kbd import Row, Start, SwitchTo
+from aiogram_dialog.widgets.kbd import Button, Row, Start, SwitchTo
+from aiogram_dialog.widgets.style import Style
 
 from ui.state_groups import (
     AdminMenuSG,
@@ -10,11 +12,24 @@ from ui.state_groups import (
 )
 from ui.widgets.i18n_text import I18nText
 
-from .getters import get_app_stats
+from .getters import get_active_broadcast, get_app_stats
+from .handlers import cancel_active_broadcast
 
 main_window = Window(
     I18nText("admin_menu_text"),
-    Start(I18nText("broadcast_btn"), id="broadcast", state=BroadcastMenuSG.wait_broadcast_content),
+    Start(
+        I18nText("broadcast_btn"),
+        id="broadcast",
+        state=BroadcastMenuSG.wait_broadcast_content,
+        when=~F["has_active_broadcast"],
+    ),
+    SwitchTo(
+        I18nText("broadcast_cancel_btn"),
+        id="broadcast_cancel",
+        state=AdminMenuSG.broadcast_cancel_confirm,
+        style=Style("danger"),
+        when=F["has_active_broadcast"],
+    ),
     Start(I18nText("user_moderation_btn"), id="user_select", state=ModerationMenuSG.user_select),
     Row(
         SwitchTo(I18nText("app_stats_btn"), id="app_stats", state=AdminMenuSG.app_stats),
@@ -27,6 +42,7 @@ main_window = Window(
         state=UserMenuSG.main,
     ),
     state=AdminMenuSG.main,
+    getter=get_active_broadcast,
 )
 
 bot_stats_window = Window(
@@ -36,8 +52,23 @@ bot_stats_window = Window(
     getter=get_app_stats,
 )
 
+broadcast_cancel_window = Window(
+    I18nText("broadcast_cancel_confirm_text"),
+    Row(
+        SwitchTo(I18nText("back_admin_menu_btn"), id="admin_menu_back", state=AdminMenuSG.main),
+        Button(
+            I18nText("confirm"),
+            id="broadcast_cancel_execute",
+            on_click=cancel_active_broadcast,
+            style=Style("danger"),
+        ),
+    ),
+    state=AdminMenuSG.broadcast_cancel_confirm,
+)
+
 dialog = Dialog(
     main_window,
     bot_stats_window,
+    broadcast_cancel_window,
     launch_mode=LaunchMode.ROOT,
 )

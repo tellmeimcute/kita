@@ -1,4 +1,11 @@
 from .bot import BotNotRegisteredError
+from .broadcast import (
+    BroadcastAlreadyRunning,
+    BroadcastCancelNotAllowed,
+    BroadcastError,
+    BroadcastNotFound,
+    BroadcastSourceUnavailable,
+)
 from .payload import UnsupportedPayload
 from .sql import UserImmuneError
 from .userbot import (
@@ -17,6 +24,11 @@ from .userbot import (
 
 __all__ = (
     "BotNotRegisteredError",
+    "BroadcastAlreadyRunning",
+    "BroadcastCancelNotAllowed",
+    "BroadcastError",
+    "BroadcastNotFound",
+    "BroadcastSourceUnavailable",
     "UnsupportedPayload",
     "UserImmuneError",
     "UserbotError",

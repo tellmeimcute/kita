@@ -1,0 +1,16 @@
+from .base import KitaException
+
+
+class BroadcastError(KitaException): ...
+
+
+class BroadcastAlreadyRunning(BroadcastError): ...
+
+
+class BroadcastNotFound(BroadcastError): ...
+
+
+class BroadcastCancelNotAllowed(BroadcastError): ...
+
+
+class BroadcastSourceUnavailable(BroadcastError): ...

@@ -1,6 +1,8 @@
 from typing import Protocol
 
 from .repository import (
+    BroadcastRecipientRepositoryProtocol,
+    BroadcastRepositoryProtocol,
     MediaRepositoryProtocol,
     SuggestionRepositoryProtocol,
     UserProfileRepositoryProtocol,
@@ -13,6 +15,8 @@ class UnitOfWorkProtocol(Protocol):
     profiles: UserProfileRepositoryProtocol
     suggestions: SuggestionRepositoryProtocol
     medias: MediaRepositoryProtocol
+    broadcasts: BroadcastRepositoryProtocol
+    broadcast_recipients: BroadcastRecipientRepositoryProtocol
 
     async def transaction(self): ...
 

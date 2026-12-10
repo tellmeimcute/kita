@@ -6,6 +6,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from database.redis import CacheJournal
 from interfaces import (
     BotContextProtocol,
+    BroadcastRecipientRepositoryProtocol,
+    BroadcastRepositoryProtocol,
     EventBusProtocol,
     MediaRepositoryProtocol,
     SuggestionRepositoryProtocol,
@@ -25,6 +27,8 @@ class UnitOfWork:
         "profiles",
         "suggestions",
         "medias",
+        "broadcasts",
+        "broadcast_recipients",
     )
 
     def __init__(
@@ -37,6 +41,8 @@ class UnitOfWork:
         user_profile_repo: UserProfileRepositoryProtocol,
         suggestion_repo: SuggestionRepositoryProtocol,
         media_repo: MediaRepositoryProtocol,
+        broadcast_repo: BroadcastRepositoryProtocol,
+        broadcast_recipient_repo: BroadcastRecipientRepositoryProtocol,
     ):
         self._session = session
         self._bot_context = bot_context
@@ -48,6 +54,8 @@ class UnitOfWork:
         self.profiles = user_profile_repo
         self.suggestions = suggestion_repo
         self.medias = media_repo
+        self.broadcasts = broadcast_repo
+        self.broadcast_recipients = broadcast_recipient_repo
 
     @asynccontextmanager
     async def transaction(self):
@@ -63,7 +71,9 @@ class UnitOfWork:
         try:
             yield
             await self.commit()
-        except Exception:
+        except BaseException:
+            # Cancellation is a rollback too: a half-open transaction must not
+            # leak into the caller's next block.
             await self.rollback()
             raise
         finally:

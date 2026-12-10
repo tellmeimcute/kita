@@ -4,16 +4,20 @@ from events import EventBus, ListenerRegistry
 from events.listeners import (
     EnqueueAdminNotifyNewSuggestion,
     EnqueueAdminNotifyNewUser,
+    EnqueueBroadcastStarted,
     EnqueueNewUserbot,
     EnqueueSuggestionAccepted,
+    ReportBroadcastFinished,
 )
 from interfaces import EventBusProtocol, EventListenerProtocol
 
 APPLICATION_LISTENERS: tuple[type[EventListenerProtocol], ...] = (
     EnqueueAdminNotifyNewSuggestion,
+    EnqueueBroadcastStarted,
     EnqueueSuggestionAccepted,
     EnqueueAdminNotifyNewUser,
     EnqueueNewUserbot,
+    ReportBroadcastFinished,
 )
 
 
@@ -26,6 +30,8 @@ class EventProvider(Provider):
     scope = Scope.REQUEST
 
     notify_new_suggestion = provide(EnqueueAdminNotifyNewSuggestion)
+    broadcast_started = provide(EnqueueBroadcastStarted)
+    broadcast_finished = provide(ReportBroadcastFinished)
     suggestion_accepted = provide(EnqueueSuggestionAccepted)
     notify_new_user = provide(EnqueueAdminNotifyNewUser)
     new_userbot = provide(EnqueueNewUserbot)

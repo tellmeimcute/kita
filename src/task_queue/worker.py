@@ -7,7 +7,11 @@ from core.logging_config import setup_logging
 
 from .broker import get_broker
 from .container import create_taskiq_container
-from .middlewares import BotContextMiddleware, ListenerSubscriptionMiddleware
+from .middlewares import (
+    BotContextMiddleware,
+    BroadcastRecoveryMiddleware,
+    ListenerSubscriptionMiddleware,
+)
 
 config = Config.get()
 setup_logging(config.log_level)
@@ -22,6 +26,7 @@ def worker() -> RedisStreamBroker:
     broker.add_middlewares(
         BotContextMiddleware(container),
         ListenerSubscriptionMiddleware(container),
+        BroadcastRecoveryMiddleware(container, config),
     )
 
     return broker

@@ -173,6 +173,36 @@ msgstr ""
 msgid "broadcast_completed"
 msgstr ""
 
+msgid "broadcast_report_cancelled"
+msgstr ""
+
+msgid "broadcast_report_failed"
+msgstr ""
+
+msgid "broadcast_started"
+msgstr ""
+
+msgid "broadcast_already_started"
+msgstr ""
+
+msgid "broadcast_already_running"
+msgstr ""
+
+msgid "broadcast_source_unavailable"
+msgstr ""
+
+msgid "broadcast_cancel_btn"
+msgstr ""
+
+msgid "broadcast_cancel_confirm_text"
+msgstr ""
+
+msgid "broadcast_cancelled"
+msgstr ""
+
+msgid "broadcast_not_running"
+msgstr ""
+
 msgid "author_plus_origin"
 msgstr ""
 

@@ -1,3 +1,5 @@
+from .broadcast import BroadcastRepository
+from .broadcast_recipient import BroadcastRecipientRepository
 from .media import MediaRepository
 from .suggestions import SuggestionRepository
 from .user import UserRepository
@@ -10,4 +12,6 @@ __all__ = (
     "UserRepository",
     "UserProfileRepository",
     "UserBotRepository",
+    "BroadcastRepository",
+    "BroadcastRecipientRepository",
 )

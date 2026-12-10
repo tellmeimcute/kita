@@ -1,12 +1,17 @@
+import asyncio
+from contextlib import suppress
 from contextvars import Token
 
 from dishka import AsyncContainer
+from loguru import logger
 from taskiq.abc.middleware import TaskiqMiddleware
 from taskiq.message import TaskiqMessage
 
+from core.config import Config
 from di.event import register_listeners
 from events import ListenerRegistry
 from interfaces import BotContextProtocol, BotResolverProtocol
+from task_queue.sweeper import sweep_stale_broadcasts
 from usecases.userbot.token_resolver import UserBotTokenResolver
 
 
@@ -50,3 +55,29 @@ class ListenerSubscriptionMiddleware(TaskiqMiddleware):
 
     async def startup(self) -> None:
         register_listeners(await self._container.get(ListenerRegistry))
+
+
+class BroadcastRecoveryMiddleware(TaskiqMiddleware):
+    def __init__(self, container: AsyncContainer, config: Config):
+        self._container = container
+        self._config = config
+        self._sweeper: asyncio.Task | None = None
+
+    async def startup(self) -> None:
+        self._sweeper = asyncio.create_task(self._sweep_forever())
+
+    async def shutdown(self) -> None:
+        if self._sweeper is None:
+            return
+        self._sweeper.cancel()
+        with suppress(asyncio.CancelledError):
+            await self._sweeper
+
+    async def _sweep_forever(self) -> None:
+        interval = self._config.broadcast.sweep_interval_seconds
+        while True:
+            await asyncio.sleep(interval)
+            try:
+                await sweep_stale_broadcasts(self._container)
+            except Exception:
+                logger.exception("Broadcast recovery sweep failed")

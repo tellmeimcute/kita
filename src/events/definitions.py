@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 
+from database.enums import BroadcastStatus
+
 from .base import Event
 
 
@@ -54,3 +56,20 @@ class UserbotActivated(Event):
 class UserbotDeactivated(Event):
     userbot_id: int
     owner_id: int
+
+
+@dataclass(frozen=True, slots=True)
+class BroadcastStarted(Event):
+    broadcast_id: int
+    created_by: int
+
+
+@dataclass(frozen=True, slots=True)
+class BroadcastFinished(Event):
+    broadcast_id: int
+    created_by: int
+    status: BroadcastStatus
+    total: int
+    delivered: int
+    failure: int
+    error: str | None = None

@@ -223,6 +223,46 @@ msgstr ""
 "Successfully delivered: <b>{delivered}</b>\n"
 "Failed to deliver: <b>{failure}</b>\n"
 
+msgid "broadcast_report_cancelled"
+msgstr ""
+"Broadcast stopped\n"
+"Recipients selected: <b>{total}</b>\n"
+"Delivered: <b>{delivered}</b>\n"
+"Not delivered: <b>{failure}</b>\n"
+
+msgid "broadcast_report_failed"
+msgstr ""
+"Broadcast could not be completed\n"
+"Recipients selected: <b>{total}</b>\n"
+"Delivered: <b>{delivered}</b>\n"
+"Not delivered: <b>{failure}</b>\n"
+"\n"
+"Reason: <code>{reason}</code>\n"
+
+msgid "broadcast_started"
+msgstr "🚀 Broadcast started"
+
+msgid "broadcast_already_started"
+msgstr "This broadcast is already started"
+
+msgid "broadcast_already_running"
+msgstr "Another broadcast is already running. Wait for it to finish"
+
+msgid "broadcast_source_unavailable"
+msgstr "This message cannot be used for a broadcast"
+
+msgid "broadcast_cancel_btn"
+msgstr "🛑 Cancel broadcast"
+
+msgid "broadcast_cancel_confirm_text"
+msgstr "Stop the current broadcast? Messages already sent will stay with recipients."
+
+msgid "broadcast_cancelled"
+msgstr "Broadcast cancellation requested"
+
+msgid "broadcast_not_running"
+msgstr "No active broadcast"
+
 msgid "author_plus_origin"
 msgstr "{author_name} (source: {forwarded_from})"
 

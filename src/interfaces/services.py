@@ -7,7 +7,12 @@ from aiogram_dialog import DialogManager
 
 from core.schemas.objects import UserStats
 from database.dto import (
+    BroadcastDTO,
+    BroadcastProgress,
+    BroadcastRecipientDTO,
     Created,
+    FinalizeResult,
+    SendResult,
     SuggestionBaseDTO,
     SuggestionFullDTO,
     UserBotDTO,
@@ -122,6 +127,58 @@ class UserBotServiceProtocol(Protocol):
     async def deactivate(self, bot_id: int) -> UserBotDTO | None: ...
 
     async def activate(self, bot_id: int) -> UserBotDTO | None: ...
+
+
+class BroadcastServiceProtocol(Protocol):
+    async def create(
+        self,
+        created_by: int,
+        idempotency_key: str,
+        source_chat_id: int,
+        source_message_ids: Sequence[int],
+        is_forwarded: bool,
+    ) -> Created[BroadcastDTO]: ...
+
+    async def get(self, broadcast_id: int) -> BroadcastDTO | None: ...
+
+    async def get_by_idempotency_key(self, idempotency_key: str) -> BroadcastDTO | None: ...
+
+    async def get_active(self) -> BroadcastDTO | None: ...
+
+    async def start(self, broadcast_id: int, worker_id: str) -> BroadcastDTO | None: ...
+
+    async def heartbeat(self, broadcast_id: int, worker_id: str) -> bool: ...
+
+    async def begin_snapshot(self, broadcast_id: int, worker_id: str) -> bool: ...
+
+    async def set_total_recipients(self, broadcast_id: int, total: int) -> None: ...
+
+    async def request_cancel(self, broadcast_id: int) -> BroadcastDTO | None: ...
+
+    async def cancel_before_start(self, broadcast_id: int) -> BroadcastDTO | None: ...
+
+    async def finalize(self, broadcast_id: int, worker_id: str) -> FinalizeResult: ...
+
+    async def abort(self, broadcast_id: int, worker_id: str, error: str) -> FinalizeResult: ...
+
+    async def get_abandoned(self) -> Sequence[BroadcastDTO]: ...
+
+
+class BroadcastRecipientServiceProtocol(Protocol):
+    async def snapshot(self, broadcast_id: int) -> int: ...
+
+    async def claim_batch(
+        self,
+        broadcast_id: int,
+        *,
+        worker_id: str,
+        limit: int,
+        max_claims: int,
+    ) -> list[BroadcastRecipientDTO]: ...
+
+    async def apply_results(self, results: Sequence[SendResult]) -> int: ...
+
+    async def get_progress(self, broadcast_id: int) -> BroadcastProgress | None: ...
 
 
 class WebhookServiceProtocol(Protocol):

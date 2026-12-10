@@ -15,6 +15,7 @@ class AdminMenuSG(StatesGroup):
     main = State()
 
     app_stats = State()
+    broadcast_cancel_confirm = State()
 
 
 class ModerationMenuSG(StatesGroup):

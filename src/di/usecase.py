@@ -2,11 +2,15 @@ from dishka import Provider, Scope, provide
 
 from usecases import (
     BanUserUseCase,
-    BroadcastUseCase,
+    CancelBroadcastUseCase,
+    DeliverBroadcastBatchUseCase,
     DemoteUserUseCase,
     MessageUserUseCase,
     ModerateSuggestionUseCase,
     PromoteUserUseCase,
+    RecoverStaleBroadcastsUseCase,
+    RunBroadcastUseCase,
+    StartBroadcastUseCase,
     UserbotActivateUseCase,
     UserbotDeactivateUseCase,
     UserbotDemoteAdminsUseCase,
@@ -25,7 +29,11 @@ class UseCaseProvider(Provider):
     ban_user = provide(BanUserUseCase)
     promote_user = provide(PromoteUserUseCase)
     demote_user = provide(DemoteUserUseCase)
-    broadcast = provide(BroadcastUseCase)
+    broadcast_start = provide(StartBroadcastUseCase)
+    broadcast_run = provide(RunBroadcastUseCase)
+    broadcast_deliver = provide(DeliverBroadcastBatchUseCase)
+    broadcast_cancel = provide(CancelBroadcastUseCase)
+    broadcast_recover = provide(RecoverStaleBroadcastsUseCase)
     message_user = provide(MessageUserUseCase)
     register_or_update_user = provide(UserRegisterOrUpdateUseCase)
     ub_register = provide(UserBotRegisterUseCase)

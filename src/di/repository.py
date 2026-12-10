@@ -2,6 +2,8 @@ from dishka import Provider, Scope, provide
 
 from database.redis import CacheJournal
 from database.repository import (
+    BroadcastRecipientRepository,
+    BroadcastRepository,
     MediaRepository,
     SuggestionRepository,
     UserBotRepository,
@@ -17,6 +19,8 @@ from database.repository.cached import (
 )
 from database.uow import UnitOfWork
 from interfaces import (
+    BroadcastRecipientRepositoryProtocol,
+    BroadcastRepositoryProtocol,
     MediaRepositoryProtocol,
     SuggestionRepositoryProtocol,
     UnitOfWorkProtocol,
@@ -46,6 +50,11 @@ class RepositoryProvider(Provider):
     raw_userbot_repo = provide(UserBotRepository)
     userbot_repo = provide(CachedUserBotRepository, provides=UserBotRepositoryProtocol)
     userbot_stats = provide(CachedUserBotStatsRepository, provides=UserBotStatsRepositoryProtocol)
+
+    broadcast_repo = provide(BroadcastRepository, provides=BroadcastRepositoryProtocol)
+    broadcast_recipient_repo = provide(
+        BroadcastRecipientRepository, provides=BroadcastRecipientRepositoryProtocol
+    )
 
     journal = provide(CacheJournal)
 

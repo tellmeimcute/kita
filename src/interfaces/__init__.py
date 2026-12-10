@@ -6,6 +6,8 @@ from .bot import (
 from .events import EventBusProtocol, EventListenerProtocol, ListenerResolverProtocol
 from .notifier import MessageNotifierProtocol, SuggestionNotifierProtocol
 from .repository import (
+    BroadcastRecipientRepositoryProtocol,
+    BroadcastRepositoryProtocol,
     MediaRepositoryProtocol,
     SuggestionRepositoryProtocol,
     UserBotRepositoryProtocol,
@@ -14,6 +16,8 @@ from .repository import (
     UserRepositoryProtocol,
 )
 from .services import (
+    BroadcastRecipientServiceProtocol,
+    BroadcastServiceProtocol,
     SuggestionQueueProtocol,
     SuggestionServiceProtocol,
     SuggestionViewerProtocol,
@@ -26,8 +30,12 @@ from .uow import UnitOfWorkProtocol
 
 __all__ = (
     "BotContextProtocol",
+    "BroadcastRecipientRepositoryProtocol",
+    "BroadcastRepositoryProtocol",
     "BotResolverProtocol",
     "BotSessionProtocol",
+    "BroadcastRecipientServiceProtocol",
+    "BroadcastServiceProtocol",
     "EventBusProtocol",
     "EventListenerProtocol",
     "ListenerResolverProtocol",

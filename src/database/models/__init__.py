@@ -1,3 +1,4 @@
+from .broadcast import Broadcast, BroadcastRecipient
 from .media import Media
 from .suggestion import Suggestion
 from .user import UserAlchemy
@@ -10,4 +11,6 @@ __all__ = (
     "Media",
     "Suggestion",
     "UserBot",
+    "Broadcast",
+    "BroadcastRecipient",
 )

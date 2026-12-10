@@ -27,6 +27,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(__file__)), "src
 
 from core.config import Config
 from core.logging_config import setup_logging
+from database import models  # noqa: F401 -- registers every table on the metadata
 from database.models.abstract_model import AbstractModel
 
 project_config = Config()

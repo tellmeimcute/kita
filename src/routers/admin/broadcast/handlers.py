@@ -1,3 +1,5 @@
+import uuid
+
 from aiogram.types import CallbackQuery, Message
 from aiogram_dialog import DialogManager, ShowMode
 from aiogram_dialog.widgets.input import MessageInput
@@ -6,12 +8,12 @@ from dishka import FromDishka
 from dishka.integrations.aiogram_dialog import inject
 from loguru import logger
 
+from core.exceptions import BroadcastAlreadyRunning, BroadcastSourceUnavailable
+from core.i18n_translator import Translator
 from core.schemas.broadcast import BroadcastData
 from database.dto import UserBotDTO
-from interfaces import UnitOfWorkProtocol
-from task_queue.tasks import broadcast
 from ui.state_groups import AdminMenuSG, BroadcastMenuSG
-from usecases.broadcast import BroadcastUseCase
+from usecases.broadcast import StartBroadcastUseCase
 
 
 @inject
@@ -19,17 +21,20 @@ async def prepare_broadcast(
     message: Message,
     message_input: MessageInput,
     manager: DialogManager,
-    broadcast_usecase: FromDishka[BroadcastUseCase],
-    uow: FromDishka[UnitOfWorkProtocol],
+    start_broadcast: FromDishka[StartBroadcastUseCase],
 ):
     album = manager.middleware_data.get("album")
     if not album:
         album = (message,)
 
-    async with uow.transaction():
-        broadcast_data = await broadcast_usecase.prepare(message, album)
+    broadcast_data = start_broadcast.prepare(message, album)
 
-    manager.dialog_data.update({"broadcast_data": broadcast_data.model_dump(mode="json")})
+    manager.dialog_data.update(
+        {
+            "broadcast_data": broadcast_data.model_dump(mode="json"),
+            "idempotency_key": str(uuid.uuid4()),
+        }
+    )
     await manager.switch_to(BroadcastMenuSG.broadcast_confirm, show_mode=ShowMode.DELETE_AND_SEND)
 
 
@@ -38,27 +43,45 @@ async def execute_broadcast(
     callback: CallbackQuery,
     button: Button,
     manager: DialogManager,
-    broadcast_usecase: FromDishka[BroadcastUseCase],
+    start_broadcast: FromDishka[StartBroadcastUseCase],
     userbot: FromDishka[UserBotDTO],
+    tl: FromDishka[Translator],
 ):
-    raw_data: dict = manager.dialog_data.get("broadcast_data")
-    data = BroadcastData.model_validate(raw_data)
+    raw_data: dict | None = manager.dialog_data.get("broadcast_data")
+    try:
+        data = BroadcastData.model_validate(raw_data)
+    except ValueError:
+        # Stale dialog state (a restart between the two steps): nothing to send.
+        await callback.answer(tl.translate("broadcast_source_unavailable"))
+        await manager.start(AdminMenuSG.main, show_mode=ShowMode.DELETE_AND_SEND)
+        return
 
-    if not await broadcast_usecase.lock():
-        return await callback.answer("Broadcast already started")
+    idempotency_key = manager.dialog_data.get("idempotency_key") or str(uuid.uuid4())
 
     try:
-        await broadcast.kiq(
-            bot_id=userbot.bot_id,
+        created = await start_broadcast.execute(
             caller_id=callback.from_user.id,
-            source_chat_id=data.source_chat_id,
-            source_message_ids=data.source_message_ids,
-            is_forwarded=data.is_forwarded,
+            payload=data,
+            idempotency_key=idempotency_key,
         )
-        logger.info("Broadcast bot_id {} started", callback.bot.id)
-    except Exception:
-        await callback.answer("Broadcast failed to start")
-        await broadcast_usecase.unlock()
-        logger.exception("Broadcast bot_id {} failed to start", callback.bot.id)
+    except BroadcastAlreadyRunning:
+        await callback.answer(tl.translate("broadcast_already_running"))
+        return
+    except BroadcastSourceUnavailable:
+        await callback.answer(tl.translate("broadcast_source_unavailable"))
+        return
 
+    if not created.created:
+        await callback.answer(tl.translate("broadcast_already_started"))
+    else:
+        logger.info(
+            "Broadcast {} started by {} for bot {}",
+            created.dto.id,
+            callback.from_user.id,
+            userbot.bot_id,
+        )
+        await callback.answer(tl.translate("broadcast_started"))
+
+    manager.dialog_data.pop("broadcast_data", None)
+    manager.dialog_data.pop("idempotency_key", None)
     await manager.start(AdminMenuSG.main, show_mode=ShowMode.DELETE_AND_SEND)
