@@ -47,13 +47,11 @@ msgstr ""
 msgid "suggestion_no_active"
 msgstr "Нет активной предложки 😢"
 
-msgid "suggestion_wait_media"
-msgstr ""
-"Отправьте до 10 медиа(картинки/видео/gif) и подпись.\n"
-"Или можно просто написать 🤔\n"
-"Ну или просто репостнуть сюда что нибудь из любого другого канала.\n"
-"\n"
-"Чтобы отменить действие - вернитесь в главное меню."
+msgid "suggestion_mode_title"
+msgstr "😏 <b>Ты в режиме отправки предложки!</b>"
+
+msgid "suggestion_mode_hint"
+msgstr "Принимается любое медиа либо просто текст, ну или репост с любого канала."
 
 msgid "suggestion_not_found"
 msgstr "Предложки с ID {suggestion_id} не найдено 😢"

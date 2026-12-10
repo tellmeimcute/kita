@@ -46,12 +46,11 @@ msgstr ""
 msgid "suggestion_no_active"
 msgstr "No active suggestion 😢"
 
-msgid "suggestion_wait_media"
-msgstr ""
-"Send up to 10 media (pictures/videos/gifs) and a caption.\n"
-"Or just repost something from any other channel here.\n"
-"\n"
-"To cancel, return to the main menu."
+msgid "suggestion_mode_title"
+msgstr "😏 <b>You're in suggestion mode!</b>"
+
+msgid "suggestion_mode_hint"
+msgstr "Any media or plain text is accepted, or a repost from any channel."
 
 msgid "suggestion_not_found"
 msgstr "Suggestion with ID {suggestion_id} not found 😢"

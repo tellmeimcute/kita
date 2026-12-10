@@ -35,7 +35,10 @@ msgstr ""
 msgid "suggestion_no_active"
 msgstr ""
 
-msgid "suggestion_wait_media"
+msgid "suggestion_mode_title"
+msgstr ""
+
+msgid "suggestion_mode_hint"
 msgstr ""
 
 msgid "suggestion_not_found"
