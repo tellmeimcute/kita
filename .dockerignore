@@ -1,8 +1,15 @@
 .venv/
 .git/
+.gitignore
 __pycache__/
 *.pyc
 .env
 .idea/
 .vscode/
 *.md
+tests/
+caddy/
+secrets/
+.coverage
+.ruff_cache/
+.pytest_cache/

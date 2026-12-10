@@ -25,15 +25,15 @@ if config.config_file_name is not None:
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(__file__)), "src"))
 
-from core.config import Config
+from core.config.database import DatabaseConfig
 from core.logging_config import setup_logging
 from database import models  # noqa: F401 -- registers every table on the metadata
 from database.models.abstract_model import AbstractModel
 
-project_config = Config()
-setup_logging(project_config.log_level.upper())
+project_config = DatabaseConfig()
+setup_logging(os.getenv("LOG_LEVEL", "INFO").upper())
 target_metadata = AbstractModel.metadata
-config.set_main_option("sqlalchemy.url", project_config.database.db_url)
+config.set_main_option("sqlalchemy.url", project_config.db_url)
 
 
 # other values from the config, defined by the needs of env.py,

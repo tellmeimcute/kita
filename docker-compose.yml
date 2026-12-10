@@ -10,6 +10,13 @@ x-env: &env
   env_file:
     - .env
 
+x-hardening: &hardening
+  read_only: true
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+
 services:
   postgres:
     image: postgres:17-alpine
@@ -43,7 +50,7 @@ services:
     networks:
       - bot-internal
     healthcheck:
-      test: ["CMD-SHELL", "redis-cli -a \"$$(cat /run/secrets/redis_password)\" --no-auth-warning ping | grep -q PONG"]
+      test: ["CMD-SHELL", "REDISCLI_AUTH=$$(cat /run/secrets/redis_password) redis-cli --no-auth-warning ping | grep -q PONG"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -51,8 +58,8 @@ services:
 
   migrate:
     build: .
-    <<: [*logging, *env]
-    entrypoint: ["uv", "run", "alembic", "upgrade", "head"]
+    <<: [*logging, *env, *hardening]
+    entrypoint: ["alembic", "upgrade", "head"]
     depends_on:
       postgres:
         condition: service_healthy
@@ -61,16 +68,13 @@ services:
     environment:
       POSTGRES_HOST: postgres
     secrets:
-      - tg_token
-      - encryption_keys
-      - webhook_secret
       - postgres_password
     restart: "no"
 
   bot:
     build: .
-    <<: [*logging, *env]
-    entrypoint: ["uv", "run", "uvicorn", "main:application", "--host", "0.0.0.0", "--port", "5000", "--factory", "--app-dir", "src"]
+    <<: [*logging, *env, *hardening]
+    entrypoint: ["uvicorn", "main:application", "--host", "0.0.0.0", "--port", "5000", "--factory", "--app-dir", "src"]
     depends_on:
       postgres:
         condition: service_healthy
@@ -91,17 +95,24 @@ services:
       - postgres_password
       - redis_password
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health', timeout=3)"]
+      test: ["CMD", "curl", "--fail", "--silent", "--show-error", "--output", "/dev/null", "--max-time", "3", "http://127.0.0.1:5000/health"]
       interval: 15s
       timeout: 5s
       retries: 3
       start_period: 20s
+    init: true
+    tmpfs:
+      - /tmp:size=64m
+    stop_grace_period: 30s
+    mem_limit: 512m
+    mem_reservation: 192m
+    pids_limit: 256
     restart: unless-stopped
 
   worker:
     build: .
-    <<: [*logging, *env]
-    entrypoint: ["uv", "run", "taskiq", "worker", "task_queue.worker:worker", "-d", "src", "task_queue.tasks", "-w", "1"]
+    <<: [*logging, *env, *hardening]
+    entrypoint: ["taskiq", "worker", "task_queue.worker:worker", "-d", "src", "task_queue.tasks", "-w", "1"]
     depends_on:
       postgres:
         condition: service_healthy
@@ -120,6 +131,13 @@ services:
       - webhook_secret
       - postgres_password
       - redis_password
+    init: true
+    tmpfs:
+      - /tmp:size=64m
+    stop_grace_period: 30s
+    mem_limit: 512m
+    mem_reservation: 192m
+    pids_limit: 256
     restart: unless-stopped
 
 secrets:
