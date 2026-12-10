@@ -207,7 +207,10 @@ msgid "broadcast_btn"
 msgstr "🚀 Рассылка"
 
 msgid "mass_message_confirm"
-msgstr "Подтвердите рассылку этого сообщения пользователям вашего бота.\n"
+msgstr ""
+"Подтвердите рассылку этого сообщения пользователям вашего бота.\n"
+"\n"
+"👥 Примерное количество получателей: <b>{recipients_count}</b>\n"
 
 msgid "broadcast_wait_message_text"
 msgstr ""

@@ -6,6 +6,7 @@ from aiogram_dialog.widgets.style import Style
 from ui.state_groups import AdminMenuSG, BroadcastMenuSG
 from ui.widgets.i18n_text import I18nText
 
+from .getters import get_recipients_count
 from .handlers import execute_broadcast, prepare_broadcast
 
 wait_broadcast_window = Window(
@@ -31,10 +32,14 @@ confirm_broadcast = Window(
             style=Style("danger"),
         ),
         Button(
-            I18nText("confirm"), id="confirm", on_click=execute_broadcast, style=Style("success")
+            I18nText("confirm"),
+            id="confirm",
+            on_click=execute_broadcast,
+            style=Style("success"),
         ),
     ),
     state=BroadcastMenuSG.broadcast_confirm,
+    getter=get_recipients_count,
 )
 
 dialog = Dialog(

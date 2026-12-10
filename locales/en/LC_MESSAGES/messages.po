@@ -202,7 +202,10 @@ msgid "broadcast_btn"
 msgstr "🚀 Broadcast"
 
 msgid "mass_message_confirm"
-msgstr "Confirm sending this message to your bot users.\n"
+msgstr ""
+"Confirm sending this message to your bot users.\n"
+"\n"
+"👥 Estimated recipients: <b>{recipients_count}</b>\n"
 
 msgid "broadcast_wait_message_text"
 msgstr ""
