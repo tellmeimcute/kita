@@ -131,6 +131,18 @@ msgstr ""
 msgid "app_stats_btn"
 msgstr ""
 
+msgid "top_authors_btn"
+msgstr ""
+
+msgid "top_authors_text"
+msgstr ""
+
+msgid "top_authors_row"
+msgstr ""
+
+msgid "top_authors_empty"
+msgstr ""
+
 msgid "statistic_btn"
 msgstr ""
 

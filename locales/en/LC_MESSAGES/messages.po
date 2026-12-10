@@ -161,6 +161,24 @@ msgstr "Make suggestion"
 msgid "app_stats_btn"
 msgstr "📉 Bot statistic"
 
+msgid "top_authors_btn"
+msgstr "🏆 Top authors"
+
+msgid "top_authors_text"
+msgstr ""
+"🏆 <b>Top authors</b>\n"
+"<i>By accepted posts</i>\n"
+"\n"
+"{authors}"
+
+msgid "top_authors_row"
+msgstr ""
+"{marker} <b>{name}</b>\n"
+"   ✦ {accepted}"
+
+msgid "top_authors_empty"
+msgstr "Nobody has accepted posts yet 😢"
+
 msgid "statistic_btn"
 msgstr "📄 My statistics"
 

@@ -12,7 +12,7 @@ from ui.state_groups import (
 )
 from ui.widgets.i18n_text import I18nText
 
-from .getters import get_active_broadcast, get_app_stats
+from .getters import get_active_broadcast, get_app_stats, get_top_authors
 from .handlers import cancel_active_broadcast
 
 main_window = Window(
@@ -33,8 +33,9 @@ main_window = Window(
     Start(I18nText("user_moderation_btn"), id="user_select", state=ModerationMenuSG.user_select),
     Row(
         SwitchTo(I18nText("app_stats_btn"), id="app_stats", state=AdminMenuSG.app_stats),
-        Start(I18nText("post_banner_btn"), id="post_banner", state=BannerMenuSG.prepare_banner),
+        SwitchTo(I18nText("top_authors_btn"), id="top_authors", state=AdminMenuSG.top_authors),
     ),
+    Start(I18nText("post_banner_btn"), id="post_banner", state=BannerMenuSG.prepare_banner),
     Start(
         I18nText("menu_btn"),
         id="main_menu",
@@ -50,6 +51,13 @@ bot_stats_window = Window(
     SwitchTo(I18nText("back_admin_menu_btn"), id="admin_menu", state=AdminMenuSG.main),
     state=AdminMenuSG.app_stats,
     getter=get_app_stats,
+)
+
+top_authors_window = Window(
+    I18nText("top_authors_text"),
+    SwitchTo(I18nText("back_admin_menu_btn"), id="admin_menu_top", state=AdminMenuSG.main),
+    state=AdminMenuSG.top_authors,
+    getter=get_top_authors,
 )
 
 broadcast_cancel_window = Window(
@@ -69,6 +77,7 @@ broadcast_cancel_window = Window(
 dialog = Dialog(
     main_window,
     bot_stats_window,
+    top_authors_window,
     broadcast_cancel_window,
     launch_mode=LaunchMode.ROOT,
 )

@@ -165,6 +165,24 @@ msgstr "Предложить пост"
 msgid "app_stats_btn"
 msgstr "📉 Статистика бота"
 
+msgid "top_authors_btn"
+msgstr "🏆 Топ авторов"
+
+msgid "top_authors_text"
+msgstr ""
+"🏆 <b>Топ авторов</b>\n"
+"<i>По принятым постам</i>\n"
+"\n"
+"{authors}"
+
+msgid "top_authors_row"
+msgstr ""
+"{marker} <b>{name}</b>\n"
+"   ✦ {accepted}"
+
+msgid "top_authors_empty"
+msgstr "Пока никто не получил принятых постов 😢"
+
 msgid "statistic_btn"
 msgstr "📄 Моя статистика"
 

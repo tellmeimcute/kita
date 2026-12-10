@@ -15,6 +15,7 @@ class AdminMenuSG(StatesGroup):
     main = State()
 
     app_stats = State()
+    top_authors = State()
     broadcast_cancel_confirm = State()
 
 
