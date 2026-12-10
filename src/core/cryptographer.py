@@ -7,6 +7,7 @@ from cryptography.fernet import Fernet, InvalidToken
 from core.config import Config
 
 DEFAULT_VERSION = "v1"
+_STANDARD_ALPHABET = str.maketrans({"+": "-", "/": "_"})
 
 
 class Cryptographer:
@@ -18,12 +19,16 @@ class Cryptographer:
         self.fernets: dict[str, Fernet] = {}
         for i, key in enumerate(config.encryption_keys):
             version, material = self._split_version(key.get_secret_value())
-            self.fernets[version] = Fernet(material.encode("utf-8"))
+            self.fernets[version] = Fernet(self._normalize_key(material).encode("utf-8"))
             if i == 0:
                 self.version = version
 
         if not self.fernets:
             raise ValueError("No encryption keys configured")
+
+    @staticmethod
+    def _normalize_key(material: str) -> str:
+        return material.translate(_STANDARD_ALPHABET)
 
     @staticmethod
     def _split_version(value: str) -> tuple[str, str]:

@@ -16,7 +16,7 @@ else
 fi
 
 echo "Generating encryption key $NEXT_VERSION..."
-NEW_KEY="$(openssl rand -base64 32)"
+NEW_KEY="$(openssl rand -base64 32 | tr '+/' '-_')"
 
 printf '%s:%s\n' "$NEXT_VERSION" "$NEW_KEY" > "$TMP_FILE"
 cat "$KEYS_FILE" >> "$TMP_FILE" 2>/dev/null || true
