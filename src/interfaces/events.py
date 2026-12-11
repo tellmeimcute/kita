@@ -32,5 +32,4 @@ class EventListenerProtocol[EventT_co](Protocol):
 
 
 class ListenerResolverProtocol(Protocol):
-
     async def get(self, key: type[Any]) -> Any: ...

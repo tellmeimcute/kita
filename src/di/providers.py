@@ -49,5 +49,5 @@ class FSMProvider(Provider):
         from_user: User = middleware_data["event_from_user"]
         chat: Chat = middleware_data["event_chat"]
         bot: Bot = middleware_data["bot"]
-        
+
         return cast(BgManager, bg_factory.bg(bot, from_user.id, chat.id))
