@@ -313,17 +313,17 @@ msgstr "Your locale changed!"
 msgid "same_locale_warning"
 msgstr "Your locale is already set to this!"
 
+msgid "back_btn"
+msgstr "⬅ Back"
+
 msgid "menu_btn"
-msgstr "⬅ To main menu"
+msgstr "🏠 Main menu"
 
 msgid "admin_menu_text"
 msgstr "😎 <b>ADMIN MENU</b>"
 
 msgid "admin_menu_btn"
 msgstr "🤡 Admin menu"
-
-msgid "back_admin_menu_btn"
-msgstr "⬅ To admin menu"
 
 msgid "user_moderation_btn"
 msgstr "👤 User Moderation"

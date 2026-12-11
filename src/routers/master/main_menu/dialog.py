@@ -4,6 +4,7 @@ from aiogram_dialog.widgets.kbd import Button, Start, SwitchTo
 from ui.state_groups import RegistrarMenuSG, UserBotSelectSG
 from ui.widgets.i18n_text import I18nText
 from ui.widgets.locale_group import LocaleGroup
+from ui.widgets.navigation import back_button
 
 from ..register.handlers import start_registration
 from .handlers import on_language_selected
@@ -35,11 +36,7 @@ language_window = Window(
         width=3,
         on_click=on_language_selected,
     ),
-    SwitchTo(
-        I18nText("menu_btn"),
-        id="menu",
-        state=RegistrarMenuSG.menu,
-    ),
+    back_button(RegistrarMenuSG.menu),
     state=RegistrarMenuSG.language,
 )
 

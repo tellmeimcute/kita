@@ -242,6 +242,9 @@ msgstr ""
 msgid "same_locale_warning"
 msgstr ""
 
+msgid "back_btn"
+msgstr ""
+
 msgid "menu_btn"
 msgstr ""
 
@@ -249,9 +252,6 @@ msgid "admin_menu_text"
 msgstr ""
 
 msgid "admin_menu_btn"
-msgstr ""
-
-msgid "back_admin_menu_btn"
 msgstr ""
 
 msgid "user_moderation_btn"

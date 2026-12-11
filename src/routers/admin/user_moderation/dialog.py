@@ -8,6 +8,7 @@ from database.enums import UserRole
 from routers.shared_getters import get_error_text
 from ui.state_groups import AdminMenuSG, ModerationMenuSG
 from ui.widgets.i18n_text import I18nFormat, I18nText
+from ui.widgets.navigation import back_button
 
 from .getters import get_selected_user, get_userbot_user_profiles
 from .handlers import (
@@ -51,7 +52,7 @@ user_select_window = Window(
         height=5,
     ),
     Start(
-        I18nText("back_admin_menu_btn"),
+        I18nText("admin_menu_btn"),
         id="admin_menu",
         state=AdminMenuSG.main,
         show_mode=ShowMode.AUTO,
@@ -91,7 +92,14 @@ user_moderation_window = Window(
         on_click=user_demote,
         when=F["target_profile"].role == UserRole.BANNED,
     ),
-    Start(I18nText("back_admin_menu_btn"), id="admin_menu", state=AdminMenuSG.main),
+    Row(
+        back_button(ModerationMenuSG.user_select, id="back_to_users"),
+        Start(
+            I18nText("admin_menu_btn"),
+            id="admin_menu",
+            state=AdminMenuSG.main,
+        ),
+    ),
     state=ModerationMenuSG.user_moderation,
     getter=get_selected_user,
 )
@@ -99,10 +107,9 @@ user_moderation_window = Window(
 user_message_window = Window(
     I18nText("wait_message_text"),
     MessageInput(message_to_user),
-    Start(
-        I18nText("back_admin_menu_btn"),
-        id="admin_menu",
-        state=AdminMenuSG.main,
+    back_button(
+        ModerationMenuSG.user_moderation,
+        id="back_to_user_card",
         show_mode=ShowMode.AUTO,
     ),
     state=ModerationMenuSG.user_message,

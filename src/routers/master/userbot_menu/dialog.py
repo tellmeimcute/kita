@@ -1,5 +1,5 @@
 from aiogram import F
-from aiogram_dialog import Dialog, DialogManager, Window
+from aiogram_dialog import Dialog, DialogManager, ShowMode, Window
 from aiogram_dialog.widgets.input import MessageInput
 from aiogram_dialog.widgets.kbd import Button, Row, Select, Start, SwitchTo
 from aiogram_dialog.widgets.text import Format
@@ -7,6 +7,7 @@ from aiogram_dialog.widgets.text import Format
 from routers.shared_getters import get_error_text
 from ui.state_groups import RegistrarMenuSG, UserBotSelectSG
 from ui.widgets.i18n_text import I18nFormat, I18nText
+from ui.widgets.navigation import back_button
 
 from .getters import get_selected_userbot, owned_userbots
 from .handlers import (
@@ -79,11 +80,7 @@ userbot_moderation_window = Window(
         id="userbot_demote_all_admins",
         state=UserBotSelectSG.confirm_demote,
     ),
-    Start(
-        I18nText("menu_btn"),
-        id="main_menu",
-        state=RegistrarMenuSG.menu,
-    ),
+    back_button(UserBotSelectSG.select, id="back_to_userbots"),
     state=UserBotSelectSG.moderation,
     getter=[get_selected_userbot, get_error_text],
 )
@@ -91,11 +88,7 @@ userbot_moderation_window = Window(
 confirm_demote_window = Window(
     I18nFormat("userbot_demote_confirm"),
     Row(
-        SwitchTo(
-            I18nText("command_cancel"),
-            id="cancel",
-            state=UserBotSelectSG.moderation,
-        ),
+        back_button(UserBotSelectSG.moderation, id="back_to_userbot"),
         Button(
             I18nText("confirm"),
             id="confirm_demote",
@@ -110,10 +103,10 @@ update_token_window = Window(
     I18nText("userbot_update_token"),
     Format("{error}", when="error"),
     MessageInput(userbot_update_token),
-    Start(
-        I18nText("menu_btn"),
-        id="main_menu",
-        state=RegistrarMenuSG.menu,
+    back_button(
+        UserBotSelectSG.moderation,
+        id="back_to_userbot",
+        show_mode=ShowMode.AUTO,
     ),
     state=UserBotSelectSG.update_token,
     getter=get_error_text,
@@ -123,10 +116,10 @@ update_channel_window = Window(
     I18nText("userbot_update_channel"),
     Format("{error}", when="error"),
     MessageInput(userbot_update_channel),
-    Start(
-        I18nText("menu_btn"),
-        id="main_menu",
-        state=RegistrarMenuSG.menu,
+    back_button(
+        UserBotSelectSG.moderation,
+        id="back_to_userbot",
+        show_mode=ShowMode.AUTO,
     ),
     state=UserBotSelectSG.update_channel,
     getter=get_error_text,

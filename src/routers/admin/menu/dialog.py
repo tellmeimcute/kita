@@ -50,14 +50,14 @@ main_window = Window(
 
 bot_stats_window = Window(
     I18nText("userbot_statistic"),
-    SwitchTo(I18nText("back_admin_menu_btn"), id="admin_menu", state=AdminMenuSG.main),
+    SwitchTo(I18nText("admin_menu_btn"), id="admin_menu", state=AdminMenuSG.main),
     state=AdminMenuSG.app_stats,
     getter=get_app_stats,
 )
 
 top_authors_window = RichWindow(
     RichText(build_top_authors_content),
-    SwitchTo(I18nText("back_admin_menu_btn"), id="admin_menu_top", state=AdminMenuSG.main),
+    SwitchTo(I18nText("admin_menu_btn"), id="admin_menu_top", state=AdminMenuSG.main),
     rich_buttons=True,
     state=AdminMenuSG.top_authors,
     getter=get_top_authors,
@@ -66,7 +66,7 @@ top_authors_window = RichWindow(
 broadcast_cancel_window = Window(
     I18nText("broadcast_cancel_confirm_text"),
     Row(
-        SwitchTo(I18nText("back_admin_menu_btn"), id="admin_menu_back", state=AdminMenuSG.main),
+        SwitchTo(I18nText("admin_menu_btn"), id="admin_menu_back", state=AdminMenuSG.main),
         Button(
             I18nText("confirm"),
             id="broadcast_cancel_execute",

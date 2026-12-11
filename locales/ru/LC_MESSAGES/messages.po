@@ -318,17 +318,17 @@ msgstr "Язык изменен!"
 msgid "same_locale_warning"
 msgstr "У тебя и так установлен этот язык!"
 
+msgid "back_btn"
+msgstr "⬅ Назад"
+
 msgid "menu_btn"
-msgstr "⬅ В главное меню"
+msgstr "🏠 Главное меню"
 
 msgid "admin_menu_text"
 msgstr "😎 <b>АДМИН МЕНЮ</b>"
 
 msgid "admin_menu_btn"
 msgstr "🤡 Админ меню"
-
-msgid "back_admin_menu_btn"
-msgstr "⬅ В админ меню"
 
 msgid "user_moderation_btn"
 msgstr "👤 Модерация пользователя"

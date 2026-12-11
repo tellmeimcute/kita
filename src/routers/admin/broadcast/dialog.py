@@ -5,6 +5,7 @@ from aiogram_dialog.widgets.style import Style
 
 from ui.state_groups import AdminMenuSG, BroadcastMenuSG
 from ui.widgets.i18n_text import I18nText
+from ui.widgets.navigation import back_button
 
 from .getters import get_recipients_count
 from .handlers import execute_broadcast, prepare_broadcast
@@ -13,7 +14,7 @@ wait_broadcast_window = Window(
     I18nText("broadcast_wait_message_text"),
     MessageInput(prepare_broadcast),
     Start(
-        I18nText("back_admin_menu_btn"),
+        I18nText("admin_menu_btn"),
         id="admin_menu",
         state=AdminMenuSG.main,
         show_mode=ShowMode.AUTO,
@@ -24,13 +25,7 @@ wait_broadcast_window = Window(
 confirm_broadcast = Window(
     I18nText("mass_message_confirm"),
     Row(
-        Start(
-            I18nText("back_admin_menu_btn"),
-            id="admin_menu",
-            state=AdminMenuSG.main,
-            show_mode=ShowMode.AUTO,
-            style=Style("danger"),
-        ),
+        back_button(BroadcastMenuSG.wait_broadcast_content, id="back_to_content"),
         Button(
             I18nText("confirm"),
             id="confirm",

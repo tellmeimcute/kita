@@ -8,6 +8,7 @@ from routers.admin.suggestions import enter_viewer_callback
 from ui.state_groups import AdminMenuSG, SuggestionSG, UserMenuSG
 from ui.widgets.i18n_text import I18nText
 from ui.widgets.locale_group import LocaleGroup
+from ui.widgets.navigation import back_button
 from ui.widgets.protected_start import ProtectedStart
 
 from .getters import get_menu_i18n_kwargs
@@ -75,11 +76,7 @@ language_window = Window(
         width=3,
         on_click=on_language_selected,
     ),
-    SwitchTo(
-        I18nText("settings_menu_btn"),
-        id="settings",
-        state=UserMenuSG.settings,
-    ),
+    back_button(UserMenuSG.settings),
     state=UserMenuSG.language,
 )
 
