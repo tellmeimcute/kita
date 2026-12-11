@@ -29,6 +29,7 @@ dev = [
     "pytest-asyncio>=1.4.0",
     "pytest-cov>=7.1.0",
     "testcontainers[postgres]>=4.15.0",
+    "ty>=1.4.0",
 ]
 
 [tool.pytest.ini_options]
@@ -39,3 +40,14 @@ asyncio_default_fixture_loop_scope = "session"
 filterwarnings = [
     "ignore:directory \".*\" does not exist:UserWarning"
 ]
+
+[tool.ty]
+# ty: https://docs.astral.sh/ty/
+
+[[tool.ty.overrides]]
+include = ["tests/**"]
+
+[tool.ty.overrides.rules]
+missing-union-attribute = "ignore"
+not-iterable = "ignore"
+not-subscriptable = "ignore"
