@@ -2,14 +2,14 @@ from aiogram_dialog import DialogManager
 from dishka import FromDishka
 from dishka.integrations.aiogram_dialog import inject
 
-from core.html import quote
 from core.i18n_translator import Translator
-from database.dto import TopAuthor, UserBotStats
 from interfaces import (
     BroadcastServiceProtocol,
     SuggestionServiceProtocol,
     UserBotStatsRepositoryProtocol,
 )
+
+from .leaderboard import LeaderboardRow
 
 TOP_AUTHORS_LIMIT = 10
 TOP_AUTHOR_MARKERS = {1: "🥇", 2: "🥈", 3: "🥉"}
@@ -17,10 +17,10 @@ TOP_AUTHOR_NAME_LIMIT = 32
 _EMOJI_TAIL = "\u200d\ufe0f"
 
 
-def prepare_author_name(raw_name: str) -> str:
+def _truncate_author_name(raw_name: str) -> str:
     name = raw_name.strip()
     if len(name) <= TOP_AUTHOR_NAME_LIMIT:
-        return quote(name)
+        return name
 
     name = name[:TOP_AUTHOR_NAME_LIMIT]
     while name and (
@@ -30,7 +30,7 @@ def prepare_author_name(raw_name: str) -> str:
     ):
         name = name[:-1]
 
-    return quote(f"{name.rstrip()}…")
+    return f"{name.rstrip()}…"
 
 
 @inject
@@ -39,7 +39,7 @@ async def get_app_stats(
     app_stats: FromDishka[UserBotStatsRepositoryProtocol],
     **kwargs,
 ):
-    stats: UserBotStats = await app_stats.get()
+    stats = await app_stats.get()
 
     return {"userbot_stats": stats}
 
@@ -61,19 +61,19 @@ async def get_top_authors(
     translator: FromDishka[Translator],
     **kwargs,
 ):
-    top_authors: list[TopAuthor] = await suggestion_service.get_top_authors(
+    top_authors = await suggestion_service.get_top_authors(
         limit=TOP_AUTHORS_LIMIT,
     )
 
-    rows = []
-    for place, top_author in enumerate(top_authors, start=1):
-        i18n_kwargs = {
-            "marker": TOP_AUTHOR_MARKERS.get(place, f"{place}."),
-            "name": prepare_author_name(top_author.author.name),
-            "accepted": top_author.stats.accepted,
-        }
-
-        rows.append(translator.i18n_text("top_authors_row", i18n_kwargs))
-
-    authors_text = "\n".join(rows) or translator.translate("top_authors_empty")
-    return {"authors": authors_text}
+    return {
+        "title": translator.translate("top_authors_rich_title"),
+        "subtitle": translator.translate("top_authors_rich_subtitle"),
+        "empty_text": translator.translate("top_authors_empty"),
+        "rows": [
+            LeaderboardRow(
+                marker=TOP_AUTHOR_MARKERS.get(place, f"{place}."),
+                name=_truncate_author_name(top_author.author.name),
+            )
+            for place, top_author in enumerate(top_authors, start=1)
+        ],
+    }

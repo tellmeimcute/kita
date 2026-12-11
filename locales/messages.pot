@@ -134,10 +134,10 @@ msgstr ""
 msgid "top_authors_btn"
 msgstr ""
 
-msgid "top_authors_text"
+msgid "top_authors_rich_title"
 msgstr ""
 
-msgid "top_authors_row"
+msgid "top_authors_rich_subtitle"
 msgstr ""
 
 msgid "top_authors_empty"

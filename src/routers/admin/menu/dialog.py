@@ -3,6 +3,7 @@ from aiogram_dialog import Dialog, LaunchMode, StartMode, Window
 from aiogram_dialog.widgets.kbd import Button, Row, Start, SwitchTo
 from aiogram_dialog.widgets.style import Style
 
+from ui.rich import RichText, RichWindow
 from ui.state_groups import (
     AdminMenuSG,
     BannerMenuSG,
@@ -14,6 +15,7 @@ from ui.widgets.i18n_text import I18nText
 
 from .getters import get_active_broadcast, get_app_stats, get_top_authors
 from .handlers import cancel_active_broadcast
+from .leaderboard import build_top_authors_content
 
 main_window = Window(
     I18nText("admin_menu_text"),
@@ -53,9 +55,10 @@ bot_stats_window = Window(
     getter=get_app_stats,
 )
 
-top_authors_window = Window(
-    I18nText("top_authors_text"),
+top_authors_window = RichWindow(
+    RichText(build_top_authors_content),
     SwitchTo(I18nText("back_admin_menu_btn"), id="admin_menu_top", state=AdminMenuSG.main),
+    rich_buttons=True,
     state=AdminMenuSG.top_authors,
     getter=get_top_authors,
 )
