@@ -14,7 +14,7 @@ menu_window = Window(
     Button(
         I18nText("start_userbot_register_btn"),
         id="start_register",
-        on_click=start_registration,
+        on_click=start_registration,  # type: ignore
     ),
     Start(
         I18nText("my_userbots_selection_btn"),

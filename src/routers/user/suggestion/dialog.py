@@ -23,7 +23,7 @@ make_suggestion_window = Window(
     Format("{additional_text}", when="additional_text"),
     I18nText("suggestion_mode_hint", when=WHEN_NO_ADDITIONAL_TEXT),
     Format("{error}", when="error"),
-    MessageInput(on_album_received),
+    MessageInput(on_album_received),  # type: ignore
     Start(I18nText("menu_btn"), id="menu", state=UserMenuSG.main, show_mode=ShowMode.AUTO),
     state=SuggestionSG.make_suggestion,
     getter=[get_error_text, get_additional_text],

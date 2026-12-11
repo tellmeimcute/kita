@@ -24,7 +24,7 @@ from .handlers import (
 user_select_window = Window(
     I18nText("wait_user_id_text"),
     Format("{error}", when="error"),
-    MessageInput(select_user),
+    MessageInput(select_user),  # type: ignore
     I18nFormat("user_filter_title"),
     Row(
         Button(I18nText("user_filter_all"), id="filter_all", on_click=set_user_filter),
@@ -43,7 +43,7 @@ user_select_window = Window(
         Select(
             Format("{item.user_id} | {item.user.name:.10}"),
             id="user_profile_select",
-            on_click=on_user_selected,
+            on_click=on_user_selected,  # type: ignore
             item_id_getter=lambda item: item.user_id,
             items="profiles",
         ),
@@ -71,25 +71,25 @@ user_moderation_window = Window(
     Button(
         I18nText("demote_user_btn"),
         id="change_to_user",
-        on_click=user_demote,
+        on_click=user_demote,  # type: ignore
         when=F["target_profile"].role == UserRole.ADMIN,
     ),
     Button(
         I18nText("promote_admin_btn"),
         id="promote_admin",
-        on_click=user_promote,
+        on_click=user_promote,  # type: ignore
         when=F["target_profile"].role == UserRole.USER,
     ),
     Button(
         I18nText("ban_user_btn"),
         id="ban",
-        on_click=user_ban,
+        on_click=user_ban,  # type: ignore
         when=F["target_profile"].role != UserRole.BANNED,
     ),
     Button(
         I18nText("unban_user_btn"),
         id="unban",
-        on_click=user_demote,
+        on_click=user_demote,  # type: ignore
         when=F["target_profile"].role == UserRole.BANNED,
     ),
     Row(
@@ -106,7 +106,7 @@ user_moderation_window = Window(
 
 user_message_window = Window(
     I18nText("wait_message_text"),
-    MessageInput(message_to_user),
+    MessageInput(message_to_user),  # type: ignore
     back_button(
         ModerationMenuSG.user_moderation,
         id="back_to_user_card",

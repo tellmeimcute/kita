@@ -70,7 +70,7 @@ broadcast_cancel_window = Window(
         Button(
             I18nText("confirm"),
             id="broadcast_cancel_execute",
-            on_click=cancel_active_broadcast,
+            on_click=cancel_active_broadcast,  # type: ignore
             style=Style("danger"),
         ),
     ),

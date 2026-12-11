@@ -33,7 +33,7 @@ confirm_banner_window = Window(
         Button(
             I18nText("confirm"),
             id="confirm",
-            on_click=execute_banner,
+            on_click=execute_banner,  # type: ignore
             style=Style("success"),
         ),
     ),

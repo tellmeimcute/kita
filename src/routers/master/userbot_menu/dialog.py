@@ -34,7 +34,7 @@ userbot_main_window = Window(
     Select(
         Format("{item.label}"),
         id="userbot_select_group",
-        on_click=on_bot_selected,
+        on_click=on_bot_selected,  # type: ignore
         item_id_getter=lambda item: item.bot_id,
         items="userbots",
         when=has_userbots,
@@ -54,13 +54,13 @@ userbot_moderation_window = Window(
     Button(
         I18nText("userbot_set_inactive_btn"),
         id="userbot_set_inactive",
-        on_click=userbot_set_inactive,
+        on_click=userbot_set_inactive,  # type: ignore
         when=F["selected_userbot"].active,
     ),
     Button(
         I18nText("userbot_set_active_btn"),
         id="userbot_set_active",
-        on_click=userbot_set_active,
+        on_click=userbot_set_active,  # type: ignore
         when=F["selected_userbot"].active.is_(False),
     ),
     Row(
@@ -92,7 +92,7 @@ confirm_demote_window = Window(
         Button(
             I18nText("confirm"),
             id="confirm_demote",
-            on_click=userbot_demote_admins,
+            on_click=userbot_demote_admins,  # type: ignore
         ),
     ),
     state=UserBotSelectSG.confirm_demote,
@@ -102,7 +102,7 @@ confirm_demote_window = Window(
 update_token_window = Window(
     I18nText("userbot_update_token"),
     Format("{error}", when="error"),
-    MessageInput(userbot_update_token),
+    MessageInput(userbot_update_token),  # type: ignore
     back_button(
         UserBotSelectSG.moderation,
         id="back_to_userbot",
@@ -115,7 +115,7 @@ update_token_window = Window(
 update_channel_window = Window(
     I18nText("userbot_update_channel"),
     Format("{error}", when="error"),
-    MessageInput(userbot_update_channel),
+    MessageInput(userbot_update_channel),  # type: ignore
     back_button(
         UserBotSelectSG.moderation,
         id="back_to_userbot",

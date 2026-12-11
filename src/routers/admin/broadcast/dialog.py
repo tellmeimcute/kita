@@ -12,7 +12,7 @@ from .handlers import execute_broadcast, prepare_broadcast
 
 wait_broadcast_window = Window(
     I18nText("broadcast_wait_message_text"),
-    MessageInput(prepare_broadcast),
+    MessageInput(prepare_broadcast),  # type: ignore
     Start(
         I18nText("admin_menu_btn"),
         id="admin_menu",
@@ -29,7 +29,7 @@ confirm_broadcast = Window(
         Button(
             I18nText("confirm"),
             id="confirm",
-            on_click=execute_broadcast,
+            on_click=execute_broadcast,  # type: ignore
             style=Style("success"),
         ),
     ),

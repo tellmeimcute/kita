@@ -30,7 +30,7 @@ main_window = Window(
     Button(
         I18nText("enter_viewer_btn"),
         id="suggestion_viewer",
-        on_click=enter_viewer_callback,
+        on_click=enter_viewer_callback,  # type: ignore
         style=Style("primary"),
         when=WHEN_ADMIN,
     ),
@@ -60,7 +60,7 @@ settings_window = Window(
     Button(
         I18nText("prefer_anon_toggle_btn"),
         id="prefer_anon_toggle",
-        on_click=prefer_anon_toggle,
+        on_click=prefer_anon_toggle,  # type: ignore
     ),
     SwitchTo(
         I18nText("menu_btn"),

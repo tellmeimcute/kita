@@ -12,7 +12,7 @@ from .handlers import bot_token_handler, channel_id_handler
 get_bot_token_window = Window(
     I18nText("reg_bot_wait_for_token"),
     Format("{error}", when="error"),
-    MessageInput(bot_token_handler),
+    MessageInput(bot_token_handler),  # type: ignore
     Start(
         I18nText("menu_btn"),
         id="main_menu",
@@ -25,7 +25,7 @@ get_bot_token_window = Window(
 get_channel_id_window = Window(
     I18nText("reg_bot_wait_for_channel_id"),
     Format("{error}", when="error"),
-    MessageInput(channel_id_handler),
+    MessageInput(channel_id_handler),  # type: ignore
     Start(
         I18nText("menu_btn"),
         id="main_menu",
