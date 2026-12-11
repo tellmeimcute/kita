@@ -1,4 +1,8 @@
+from typing import cast
+
+from aiogram import Bot
 from aiogram.fsm.context import FSMContext
+from aiogram.types import Chat, User
 from aiogram.utils.i18n import I18n
 from aiogram_dialog import BgManagerFactory
 from aiogram_dialog.manager.bg_manager import BgManager
@@ -41,8 +45,9 @@ class FSMProvider(Provider):
 
     @provide
     async def background_manager(self, middleware_data: AiogramMiddlewareData) -> BgManager:
-        bg_factory: BgManagerFactory = middleware_data.get("dialog_bg_factory")
-        from_user = middleware_data.get("event_from_user")
-        chat = middleware_data.get("event_chat")
-        bot = middleware_data.get("bot")
-        return bg_factory.bg(bot, from_user.id, chat.id)
+        bg_factory: BgManagerFactory = middleware_data["dialog_bg_factory"]
+        from_user: User = middleware_data["event_from_user"]
+        chat: Chat = middleware_data["event_chat"]
+        bot: Bot = middleware_data["bot"]
+        
+        return cast(BgManager, bg_factory.bg(bot, from_user.id, chat.id))

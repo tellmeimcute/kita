@@ -1,4 +1,4 @@
-from typing import TYPE_CHECKING, Protocol
+from typing import TYPE_CHECKING, Any, Protocol
 
 if TYPE_CHECKING:
     from events.base import Event
@@ -22,13 +22,15 @@ class EventBusProtocol(Protocol):
     def end(self) -> None: ...
 
 
-class EventListenerProtocol(Protocol):
+class EventListenerProtocol[EventT_co](Protocol):
     """A subscriber. ``event_type`` decides which events reach ``handle``."""
 
-    event_type: type
+    @property
+    def event_type(self) -> type: ...
 
-    async def handle(self, event: "Event") -> None: ...
+    async def handle(self, event: EventT_co) -> None: ...
 
 
 class ListenerResolverProtocol(Protocol):
-    async def get[T](self, key: type[T]) -> T: ...
+
+    async def get(self, key: type[Any]) -> Any: ...

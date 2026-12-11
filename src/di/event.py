@@ -1,6 +1,8 @@
+from typing import Any, cast
+
 from dishka import AsyncContainer, Provider, Scope, provide
 
-from events import EventBus, ListenerRegistry
+from events import EventBus, EventListener, ListenerRegistry
 from events.listeners import (
     EnqueueAdminNotifyNewSuggestion,
     EnqueueAdminNotifyNewUser,
@@ -9,9 +11,9 @@ from events.listeners import (
     EnqueueSuggestionAccepted,
     ReportBroadcastFinished,
 )
-from interfaces import EventBusProtocol, EventListenerProtocol
+from interfaces import EventBusProtocol, ListenerResolverProtocol
 
-APPLICATION_LISTENERS: tuple[type[EventListenerProtocol], ...] = (
+APPLICATION_LISTENERS: tuple[type[EventListener[Any]], ...] = (
     EnqueueAdminNotifyNewSuggestion,
     EnqueueBroadcastStarted,
     EnqueueSuggestionAccepted,
@@ -48,4 +50,4 @@ class EventProvider(Provider):
         registry: ListenerRegistry,
         container: AsyncContainer,
     ) -> EventBusProtocol:
-        return EventBus(registry, container)
+        return EventBus(registry, cast(ListenerResolverProtocol, container))

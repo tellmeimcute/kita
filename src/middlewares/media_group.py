@@ -1,7 +1,8 @@
 import asyncio
-from typing import ClassVar
+from collections.abc import Awaitable, Callable
+from typing import Any, ClassVar
 
-from aiogram.types import Message
+from aiogram.types import Message, TelegramObject
 from loguru import logger
 from redis.asyncio import Redis
 
@@ -29,12 +30,21 @@ class MediaGroupMiddleware(KitaMiddleware):
 
         self.key_builder = MediaGroupKeyBuilder()
 
-    async def __call__(self, handler, event: Message, data: dict):
+    async def __call__(
+        self,
+        handler: Callable[[TelegramObject, dict[str, Any]], Awaitable[Any]],
+        event: TelegramObject,
+        data: dict[str, Any],
+    ) -> Any:
         if not isinstance(event, Message) or not event.media_group_id:
             return await handler(event, data)
 
+        bot, from_user = event.bot, event.from_user
+        if bot is None or from_user is None:  # pragma: no cover - always set by aiogram
+            return await handler(event, data)
+
         redis_key = MediaGroupKey(
-            bot_id=event.bot.id, user_id=event.from_user.id, media_group_id=event.media_group_id
+            bot_id=bot.id, user_id=from_user.id, media_group_id=event.media_group_id
         )
 
         key = self.key_builder.build(key=redis_key, part="media_group")
@@ -50,7 +60,13 @@ class MediaGroupMiddleware(KitaMiddleware):
                 await self.tg_message_redis.delete(key)
                 await self.tg_message_redis.delete(lock_key)
 
-    async def _process_album(self, key: str, handler, original_event: Message, data: dict):
+    async def _process_album(
+        self,
+        key: str,
+        handler: Callable[[Message, dict[str, Any]], Awaitable[Any]],
+        original_event: Message,
+        data: dict[str, Any],
+    ) -> None:
         await asyncio.sleep(self.latency + 0.05)
 
         album = await self.tg_message_redis.lrange(key)

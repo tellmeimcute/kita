@@ -29,13 +29,13 @@ class KitaI18nMiddleware(KitaMiddleware):
         self.i18n_key = i18n_key
         self.middleware_key = middleware_key
 
-    async def get_user_dto(self, data: dict[str, Any]):
-        user_dto: UserDTO = data.get("user_dto")
+    async def get_user_dto(self, data: dict[str, Any]) -> UserDTO | None:
+        user_dto: UserDTO | None = data.get("user_dto")
         if user_dto:
             return user_dto
 
-        container: AsyncContainer = data.get(DISHKA_CONTAINER_KEY)
-        aiogram_user: AiogramUser = data.get("event_from_user")
+        container: AsyncContainer = data[DISHKA_CONTAINER_KEY]
+        aiogram_user: AiogramUser | None = data.get("event_from_user")
 
         if not aiogram_user:
             return None
@@ -45,8 +45,8 @@ class KitaI18nMiddleware(KitaMiddleware):
         async with uow.transaction():
             return await user_service.get(aiogram_user.id)
 
-    async def get_locale(self, data: dict[str, Any]):
-        user_dto: UserDTO | None = await self.get_user_dto(data)
+    async def get_locale(self, data: dict[str, Any]) -> str:
+        user_dto = await self.get_user_dto(data)
         if not user_dto:
             return self.i18n.default_locale
 

@@ -17,8 +17,8 @@ async def get_menu_i18n_kwargs(
     translator: FromDishka[Translator],
     **kwargs,
 ):
-    user_dto: UserDTO = dialog_manager.middleware_data.get("user_dto")
-    profile_dto: UserProfileDTO = dialog_manager.middleware_data.get("profile_dto")
+    user_dto: UserDTO = dialog_manager.middleware_data["user_dto"]
+    profile_dto: UserProfileDTO = dialog_manager.middleware_data["profile_dto"]
 
     async with uow.transaction():
         stats = await suggestion_service.get_user_stats(user_dto)

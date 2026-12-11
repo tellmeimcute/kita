@@ -76,6 +76,9 @@ class RichWindow(Window):
         if not button_blocks:
             return message, keyboard
         return (
-            InputRichMessage(blocks=[*message.blocks, *button_blocks], is_rtl=message.is_rtl),
+            InputRichMessage(
+                blocks=[*(message.blocks or []), *button_blocks],
+                is_rtl=message.is_rtl,
+            ),
             None,
         )

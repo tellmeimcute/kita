@@ -1,7 +1,8 @@
 from collections.abc import Sequence
 from datetime import timedelta
+from typing import cast
 
-from sqlalchemy import and_, case, exists, func, or_, select, update
+from sqlalchemy import CursorResult, and_, case, exists, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 
 from database.dto import BroadcastDTO, FinalizeResult
@@ -148,7 +149,7 @@ class BroadcastRepository(BaseRepository):
             .values(heartbeat_at=func.now())
         )
         result = await self._session.execute(stmt)
-        return bool(result.rowcount)
+        return bool(cast(CursorResult, result).rowcount)
 
     async def begin_snapshot(self, broadcast_id: int, worker_id: str) -> bool:
         stmt = (
@@ -162,7 +163,7 @@ class BroadcastRepository(BaseRepository):
             .values(snapshot_at=func.now())
         )
         result = await self._session.execute(stmt)
-        return bool(result.rowcount)
+        return bool(cast(CursorResult, result).rowcount)
 
     async def set_total_recipients(self, broadcast_id: int, total: int) -> None:
         stmt = (

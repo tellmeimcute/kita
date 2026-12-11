@@ -28,6 +28,10 @@ async def new_userbot(
     token_resolver: FromDishka[UserBotTokenResolver],
 ):
     userbot_token = await token_resolver.resolve(userbot_id)
+    if not userbot_token:
+        logger.warning("No token stored for userbot {}, skipping setup", userbot_id)
+        return
+
     bot = bot_resolver.get_or_create(userbot_id, userbot_token)
 
     async with uow.transaction(), bot_resolver.with_bot(bot):

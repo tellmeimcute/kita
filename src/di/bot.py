@@ -65,4 +65,8 @@ class BotProvider(Provider):
         bot: Bot,
     ) -> UserBotDTO:
         async with uow.transaction():
-            return await userbot_service.get(bot.id)
+            userbot = await userbot_service.get(bot.id)
+
+        if userbot is None:
+            raise ValueError(f"Bot {bot.id} is not a registered userbot")
+        return userbot

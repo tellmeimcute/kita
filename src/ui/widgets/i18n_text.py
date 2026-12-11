@@ -48,9 +48,9 @@ class I18nText(Text):
 
     async def _render_text(self, data: dict, manager: DialogManager) -> str:
         container: AsyncContainer = manager.middleware_data[DISHKA_CONTAINER_KEY]
-        userbot_dto: UserBotDTO = manager.middleware_data.get("userbot_dto")
-        user_dto: UserDTO = manager.middleware_data.get("user_dto")
-        profile_dto: UserProfileDTO = manager.middleware_data.get("profile_dto")
+        userbot_dto: UserBotDTO = manager.middleware_data["userbot_dto"]
+        user_dto: UserDTO = manager.middleware_data["user_dto"]
+        profile_dto: UserProfileDTO = manager.middleware_data["profile_dto"]
 
         translator: Translator = await container.get(Translator)
 

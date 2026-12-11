@@ -1,5 +1,6 @@
 from collections.abc import Callable
 from datetime import UTC, datetime
+from typing import Any, cast
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -20,7 +21,6 @@ from aiogram.types import (
     RichBlockParagraph,
     RichBlockTableCell,
     RichMessage,
-    RichTextUnion,
     WebAppInfo,
 )
 from aiogram_dialog import Dialog, DialogManager, ShowMode, Window, setup_dialogs
@@ -49,7 +49,7 @@ LEADERBOARD_DATA = {
         LeaderboardRow("4.", "Олег"),
     ],
 }
-GET_TOP_AUTHORS = get_top_authors.__dishka_orig_func__
+GET_TOP_AUTHORS = cast(Any, get_top_authors).__dishka_orig_func__
 KEYBOARD = InlineKeyboardMarkup(
     inline_keyboard=[
         [
@@ -114,7 +114,7 @@ def frame(
 
 
 def cell_text(cell: RichBlockTableCell) -> str:
-    text: RichTextUnion = cell.text
+    text: Any = cell.text
     while not isinstance(text, str):
         text = text.text
     return text

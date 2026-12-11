@@ -64,6 +64,9 @@ async def on_userbot_demoted(
         return
 
     bot = bot_context.get_current()
+    if bot is None:  # pragma: no cover - the dispatcher always binds a bot
+        raise RuntimeError("ChatMemberUpdated arrived without a bot context")
+
     new = event.new_chat_member
     if new.status == ChatMemberStatus.ADMINISTRATOR and new.can_post_messages:
         return
@@ -71,6 +74,9 @@ async def on_userbot_demoted(
     async with uow.transaction():
         await userbot_service.deactivate(bot.id)
         owner_dto = await user_service.get(userbot_dto.owner_id)
+
+    if owner_dto is None:  # pragma: no cover - the owner exists: it registered the bot
+        raise RuntimeError(f"Owner {userbot_dto.owner_id} of an active userbot is missing")
 
     await webhook_service.remove_webhook(bot)
     bot_resolver.remove(bot.id)
@@ -126,6 +132,8 @@ async def userbot_token_invalid(
     bot_resolver: FromDishka[BotResolverProtocol],
 ):
     bot = bot_context.get_current()
+    if bot is None:  # pragma: no cover - the dispatcher always binds a bot
+        raise RuntimeError("Error event arrived without a bot context")
 
     async with uow.transaction():
         await userbot_service.deactivate(bot.id)

@@ -2,6 +2,7 @@ import asyncio
 from contextlib import suppress
 from contextvars import Token
 
+from aiogram import Bot
 from dishka import AsyncContainer
 from loguru import logger
 from taskiq.abc.middleware import TaskiqMiddleware
@@ -18,7 +19,7 @@ from usecases.userbot.token_resolver import UserBotTokenResolver
 class BotContextMiddleware(TaskiqMiddleware):
     def __init__(self, container: AsyncContainer):
         self._container = container
-        self._state: dict[int, Token] = {}
+        self._state: dict[str, Token[Bot | None]] = {}
 
     async def pre_execute(self, message: "TaskiqMessage") -> TaskiqMessage:
         bot_id = message.kwargs.get("bot_id")

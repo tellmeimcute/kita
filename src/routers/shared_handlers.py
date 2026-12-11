@@ -30,13 +30,17 @@ def language_selected(
         uow: FromDishka[UnitOfWorkProtocol],
         user_service: FromDishka[UserServiceProtocol],
     ):
-        user_dto: UserDTO = manager.middleware_data.get("user_dto")
-        i18n: I18n = manager.middleware_data.get("i18n")
+        user_dto: UserDTO = manager.middleware_data["user_dto"]
+        i18n: I18n = manager.middleware_data["i18n"]
 
-        if user_dto.language_code == button.widget_id:
+        locale = button.widget_id
+        if locale is None:
+            return None
+
+        if user_dto.language_code == locale:
             return await callback.answer(tl.translate("same_locale_warning"))
 
-        user_dto.language_code = button.widget_id
+        user_dto.language_code = locale
         async with uow.transaction():
             await user_service.save(user_dto)
 
@@ -44,4 +48,4 @@ def language_selected(
         await callback.answer(tl.translate("locale_changed_msg"))
         await manager.switch_to(back_state)
 
-    return on_language_selected
+    return on_language_selected  # type: ignore

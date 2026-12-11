@@ -62,8 +62,9 @@ def _join(parts: list[RichTextUnion]) -> RichTextUnion:
 def _trim(text: RichTextUnion) -> RichTextUnion:
     if isinstance(text, str):
         return text.rstrip()
-    while text and isinstance(text[-1], str) and not text[-1].strip():
-        text.pop()
+    if isinstance(text, list):
+        while text and isinstance(text[-1], str) and not text[-1].strip():
+            text.pop()
     return text
 
 

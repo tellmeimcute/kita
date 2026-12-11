@@ -1,3 +1,4 @@
+from typing import Any, cast
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -87,7 +88,7 @@ async def test_token_rejected_by_telegram(
 ):
     ctx = management_context
     tg_bot.get_me = AsyncMock(
-        side_effect=TelegramUnauthorizedError(method="getMe", message="Unauthorized")
+        side_effect=TelegramUnauthorizedError(method=cast(Any, "getMe"), message="Unauthorized")
     )
 
     with pytest.raises(InvalidTokenError):

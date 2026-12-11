@@ -56,7 +56,7 @@ class UserBotRegisterUseCase(BotMixin):
             created = await self._userbot_service.create(
                 token=token,
                 bot_id=probe.bot_info.id,
-                username=probe.bot_info.username,
+                username=probe.bot_info.username or "",
                 owner_id=owner_id,
                 channel_id=probe.channel.id,
                 channel_name=probe.channel.full_name,

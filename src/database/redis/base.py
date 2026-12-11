@@ -1,5 +1,5 @@
 from types import UnionType
-from typing import Any, Union, get_args, get_origin
+from typing import Any, Union, cast, get_args, get_origin
 
 from loguru import logger
 from pydantic import BaseModel, SecretStr, TypeAdapter
@@ -82,16 +82,18 @@ class BaseRedisRepository[T]:
 
         return self._any_adapter.dump_json(data_dict)
 
-    def _from_cache(self, cached_value: str) -> T:
+    def _from_cache(self, cached_value: bytes | bytearray | str) -> T:
         raw_data = self._any_adapter.validate_json(cached_value)
 
         if isinstance(raw_data, dict):
             self._decrypt_fields(raw_data)
 
         if self.model:
-            return self.model.model_validate(raw_data)
+            return cast(T, self.model.model_validate(raw_data))
         if self.adapter:
-            return self.adapter.validate_python(raw_data)
+            return cast(T, self.adapter.validate_python(raw_data))
+
+        raise TypeError("Either model or adapter should be provided!")
 
     async def get(self, key: str) -> T | None:
         raw = await self._redis.get(key)

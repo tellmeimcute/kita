@@ -40,7 +40,7 @@ class TestUserbotUseCase:
         userbot = make_userbot(owner_id=test_user_dto.user_id)
         userbot_service.get.return_value = userbot
 
-        result = await use_case.execute(test_user_dto, USERBOT_ID)
+        result = await use_case._fetch_userbot(test_user_dto, USERBOT_ID)
 
         assert result is userbot
         userbot_service.get.assert_awaited_once_with(USERBOT_ID)
@@ -49,7 +49,7 @@ class TestUserbotUseCase:
         userbot_service.get.return_value = None
 
         with pytest.raises(UserbotNotFoundError):
-            await use_case.execute(test_user_dto, USERBOT_ID)
+            await use_case._fetch_userbot(test_user_dto, USERBOT_ID)
 
     async def test_foreign_userbot(
         self, use_case, userbot_service, test_user_dto: UserDTO, user_dto_factory
@@ -58,7 +58,7 @@ class TestUserbotUseCase:
         userbot_service.get.return_value = make_userbot(owner_id=stranger.user_id)
 
         with pytest.raises(UserbotNotFoundError):
-            await use_case.execute(test_user_dto, USERBOT_ID)
+            await use_case._fetch_userbot(test_user_dto, USERBOT_ID)
 
     async def test_banned_userbot(self, use_case, userbot_service, test_user_dto: UserDTO):
         userbot_service.get.return_value = make_userbot(
@@ -66,4 +66,4 @@ class TestUserbotUseCase:
         )
 
         with pytest.raises(UserbotBanned):
-            await use_case.execute(test_user_dto, USERBOT_ID)
+            await use_case._fetch_userbot(test_user_dto, USERBOT_ID)

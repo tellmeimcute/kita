@@ -30,7 +30,7 @@ class CachedRepository(BotMixin):
         else:
             self._key_builder = KitaKeyBuilder()
 
-    def _get_key(self, user_id: int):
+    def _get_key(self, user_id: int, /):
         redis_key = RedisKey(bot_id=self.bot.id, user_id=user_id)
         return self._key_builder.build(redis_key, self.REDIS_KEY_PART)
 

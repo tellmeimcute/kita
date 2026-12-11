@@ -16,17 +16,20 @@ class AdminMiddleware(KitaMiddleware):
     async def __call__(
         self,
         handler: Callable[[TelegramObject, dict[str, Any]], Awaitable[Any]],
-        event: Message | CallbackQuery,
+        event: TelegramObject,
         data: dict[str, Any],
     ) -> Any:
-        profile_dto: UserProfileDTO = data.get("profile_dto")
+        profile_dto: UserProfileDTO | None = data.get("profile_dto")
         if profile_dto and profile_dto.is_admin:
             return await handler(event, data)
 
         if isinstance(event, CallbackQuery):
             await event.answer()
 
-        container: AsyncContainer = data.get(DISHKA_CONTAINER_KEY)
+        if not isinstance(event, Message | CallbackQuery) or event.from_user is None:
+            return await handler(event, data)
+
+        container: AsyncContainer = data[DISHKA_CONTAINER_KEY]
         notifier = await container.get(MessageNotifierProtocol)
 
         try:

@@ -1,8 +1,9 @@
 from collections.abc import Iterable
+from typing import Any
 
 from interfaces import EventListenerProtocol
 
-ListenerEntry = type[EventListenerProtocol] | EventListenerProtocol
+ListenerEntry = type[EventListenerProtocol[Any]] | EventListenerProtocol[Any]
 
 
 class ListenerRegistry:
@@ -19,7 +20,9 @@ class ListenerRegistry:
             self._entries.append(entry)
 
     def entries_for(self, event_type: type) -> tuple[ListenerEntry, ...]:
-        return tuple(entry for entry in self._entries if entry.event_type is event_type)
+        return tuple(
+            entry for entry in self._entries if getattr(entry, "event_type", None) is event_type
+        )
 
     def entries(self) -> tuple[ListenerEntry, ...]:
         return tuple(self._entries)

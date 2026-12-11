@@ -1,5 +1,8 @@
+from typing import cast
+
 from database.dto import UserDTO
 from database.repository import UserProfileRepository, UserRepository
+from interfaces import UserProfileRepositoryProtocol
 from services.user import UserService
 from services.user_profile import UserProfileService
 
@@ -62,7 +65,8 @@ async def test_profile_get_or_create_survives_concurrent_creation(
     first, second = await run_in_parallel(
         ctx.session_maker,
         service_factory=lambda session: UserProfileService(
-            UserProfileRepository(session, bots.context), bots.context
+            cast(UserProfileRepositoryProtocol, UserProfileRepository(session, bots.context)),
+            bots.context,
         ),
         action=lambda service: service.get_or_create(user_dto.user_id),
     )

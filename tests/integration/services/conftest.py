@@ -1,5 +1,6 @@
 from collections.abc import Callable
 from dataclasses import dataclass
+from typing import cast
 
 import pytest
 from aiogram.types import User as AiogramUser
@@ -44,9 +45,10 @@ async def user_test_context(
     user_dto_factory: Callable[..., UserDTO],
 ) -> UserTestContext:
     uow = await request_container.get(UnitOfWorkProtocol)
-    user_repo: CachedUserRepository = await request_container.get(UserRepositoryProtocol)
-    profile_repo: CachedUserProfileRepository = await request_container.get(
-        UserProfileRepositoryProtocol
+    user_repo = cast(CachedUserRepository, await request_container.get(UserRepositoryProtocol))
+    profile_repo = cast(
+        CachedUserProfileRepository,
+        await request_container.get(UserProfileRepositoryProtocol),
     )
 
     test_user_dto = user_dto_factory()
@@ -96,8 +98,9 @@ async def suggestion_context(
 ) -> SuggestionServiceContext:
     uow = await request_container.get(UnitOfWorkProtocol)
     user_repo = await request_container.get(UserRepository)
-    suggestion_repo: CachedSuggestionRepository = await request_container.get(
-        SuggestionRepositoryProtocol
+    suggestion_repo = cast(
+        CachedSuggestionRepository,
+        await request_container.get(SuggestionRepositoryProtocol),
     )
 
     author = user_dto_factory()

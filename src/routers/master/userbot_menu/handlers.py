@@ -30,7 +30,7 @@ async def on_bot_selected(
     tl: FromDishka[Translator],
     select_userbot: FromDishka[UserbotSelectUseCase],
 ):
-    user_dto: UserDTO = manager.middleware_data.get("user_dto")
+    user_dto: UserDTO = manager.middleware_data["user_dto"]
     bot_id = int(item_id)
 
     try:
@@ -50,8 +50,8 @@ async def userbot_set_active(
     tl: FromDishka[Translator],
     activate: FromDishka[UserbotActivateUseCase],
 ):
-    user_dto: UserDTO = manager.middleware_data.get("user_dto")
-    bot_id = manager.dialog_data.get("selected_bot_id")
+    user_dto: UserDTO = manager.middleware_data["user_dto"]
+    bot_id = manager.dialog_data["selected_bot_id"]
 
     try:
         await activate.execute(user_dto, int(bot_id))
@@ -69,8 +69,8 @@ async def userbot_set_inactive(
     tl: FromDishka[Translator],
     deactivate: FromDishka[UserbotDeactivateUseCase],
 ):
-    user_dto: UserDTO = manager.middleware_data.get("user_dto")
-    bot_id = manager.dialog_data.get("selected_bot_id")
+    user_dto: UserDTO = manager.middleware_data["user_dto"]
+    bot_id = manager.dialog_data["selected_bot_id"]
 
     try:
         await deactivate.execute(user_dto, int(bot_id))
@@ -93,8 +93,8 @@ async def userbot_update_token(
     except Exception:
         logger.exception("Token message delete failed")
 
-    user_dto: UserDTO = manager.middleware_data.get("user_dto")
-    bot_id = manager.dialog_data.get("selected_bot_id")
+    user_dto: UserDTO = manager.middleware_data["user_dto"]
+    bot_id = manager.dialog_data["selected_bot_id"]
 
     try:
         await update_token.execute(user_dto, int(bot_id), message.text)
@@ -117,8 +117,8 @@ async def userbot_update_channel(
     update_channel: FromDishka[UserbotUpdateChannelUseCase],
     notifier: FromDishka[MessageNotifierProtocol],
 ):
-    user_dto: UserDTO = manager.middleware_data.get("user_dto")
-    bot_id = manager.dialog_data.get("selected_bot_id")
+    user_dto: UserDTO = manager.middleware_data["user_dto"]
+    bot_id = manager.dialog_data["selected_bot_id"]
 
     try:
         await update_channel.execute(user_dto, int(bot_id), message.text)
@@ -141,8 +141,8 @@ async def userbot_demote_admins(
     demote_admins: FromDishka[UserbotDemoteAdminsUseCase],
     tl: FromDishka[Translator],
 ):
-    user_dto: UserDTO = manager.middleware_data.get("user_dto")
-    bot_id = manager.dialog_data.get("selected_bot_id")
+    user_dto: UserDTO = manager.middleware_data["user_dto"]
+    bot_id = manager.dialog_data["selected_bot_id"]
 
     try:
         await demote_admins.execute(user_dto, int(bot_id))

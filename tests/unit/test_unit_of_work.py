@@ -1,3 +1,4 @@
+from typing import Any, cast
 from unittest.mock import AsyncMock
 
 from database.redis import CacheJournal
@@ -31,17 +32,19 @@ async def test_listener_runs_outside_the_transaction():
     session, journal, redis = AsyncMock(), CacheJournal(), AsyncMock()
     registry = ListenerRegistry()
     bus = EventBus(registry, AsyncMock())
+    # this test exercises the transaction bookkeeping only: no repositories, no bot
+    unused = cast(Any, None)
     uow = UnitOfWork(
         session=session,
-        bot_context=None,
+        bot_context=unused,
         journal=journal,
         events=bus,
-        user_repo=None,
-        user_profile_repo=None,
-        suggestion_repo=None,
-        media_repo=None,
-        broadcast_repo=None,
-        broadcast_recipient_repo=None,
+        user_repo=unused,
+        user_profile_repo=unused,
+        suggestion_repo=unused,
+        media_repo=unused,
+        broadcast_repo=unused,
+        broadcast_recipient_repo=unused,
     )
     probe = Probe(uow, journal, redis)
     registry.add(probe)

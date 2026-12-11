@@ -1,6 +1,7 @@
 import os
-from collections.abc import AsyncIterator, Callable, Generator
+from collections.abc import AsyncIterator, Callable, Generator, Iterable
 from itertools import count
+from typing import cast
 from unittest.mock import MagicMock
 
 import pytest
@@ -28,6 +29,7 @@ from di import (
     UtilsProvider,
 )
 from events import ListenerRegistry
+from events.registry import ListenerEntry
 from interfaces import (
     BotContextProtocol,
     BotResolverProtocol,
@@ -46,11 +48,11 @@ class TestProvider(Provider):
 
     @provide
     def bot_sessions_mock(self) -> BotSessionProtocol:
-        return FakeBotSessions()
+        return cast(BotSessionProtocol, FakeBotSessions())
 
     @provide
     def webhook_service_mock(self) -> WebhookServiceProtocol:
-        return FakeWebhookService()
+        return cast(WebhookServiceProtocol, FakeWebhookService())
 
     @provide(scope=Scope.REQUEST)
     def event_recorder(self) -> EventRecorder:
@@ -58,7 +60,7 @@ class TestProvider(Provider):
 
     @provide(scope=Scope.REQUEST, override=True)
     def listener_registry(self, recorder: EventRecorder) -> ListenerRegistry:
-        return ListenerRegistry(recorder.listeners())
+        return ListenerRegistry(cast(Iterable[ListenerEntry], recorder.listeners()))
 
     @provide
     def postgres_docker(self) -> Generator[PostgresContainer]:
@@ -139,7 +141,7 @@ async def request_container(dishka_container: AsyncContainer):
 @pytest.fixture(autouse=True)
 async def bots(request_container: AsyncContainer) -> AsyncIterator[BotStack]:
     stack = BotStack(
-        sessions=await request_container.get(BotSessionProtocol),
+        sessions=cast(FakeBotSessions, await request_container.get(BotSessionProtocol)),
         cache=await request_container.get(BotCache),
         context=await request_container.get(BotContextProtocol),
         resolver=await request_container.get(BotResolverProtocol),
@@ -161,7 +163,7 @@ async def event_recorder(request_container: AsyncContainer) -> EventRecorder:
 
 @pytest.fixture
 async def webhook_service(request_container: AsyncContainer) -> FakeWebhookService:
-    service: FakeWebhookService = await request_container.get(WebhookServiceProtocol)
+    service = cast(FakeWebhookService, await request_container.get(WebhookServiceProtocol))
     service.reset()
     return service
 

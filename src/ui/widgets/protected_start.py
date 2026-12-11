@@ -12,7 +12,7 @@ class ProtectedStart(Start):
         button: Button,
         manager: DialogManager,
     ):
-        profile_dto: UserProfileDTO = manager.middleware_data.get("profile_dto")
+        profile_dto: UserProfileDTO = manager.middleware_data["profile_dto"]
 
         if not profile_dto.is_admin:
             return await callback.answer("Not enough permission!")

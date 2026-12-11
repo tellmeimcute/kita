@@ -32,7 +32,7 @@ class EnqueueAdminNotifyNewSuggestion(EventListener[SuggestionCreated]):
     event_type = SuggestionCreated
 
     async def handle(self, event: SuggestionCreated) -> None:
-        await admin_notify_new_suggestion.kiq(
+        await admin_notify_new_suggestion.kiq(  # ty: ignore[no-matching-overload]
             bot_id=event.bot_id,
             suggestion_id=event.suggestion_id,
         )
@@ -42,7 +42,7 @@ class EnqueueSuggestionAccepted(EventListener[SuggestionAccepted]):
     event_type = SuggestionAccepted
 
     async def handle(self, event: SuggestionAccepted) -> None:
-        await suggestion_accepted.kiq(
+        await suggestion_accepted.kiq(  # ty: ignore[no-matching-overload]
             bot_id=event.bot_id,
             suggestion_id=event.suggestion_id,
         )
@@ -59,7 +59,7 @@ class EnqueueAdminNotifyNewUser(EventListener[UserProfileCreated]):
         if await self._userbot_service.get(event.bot_id) is None:
             return
 
-        await admin_notify_new_user.kiq(
+        await admin_notify_new_user.kiq(  # ty: ignore[no-matching-overload]
             bot_id=event.bot_id,
             new_user_id=event.user_id,
         )
@@ -72,7 +72,7 @@ class EnqueueNewUserbot(EventListener[UserbotRegistered]):
         self._userbot_dispatcher = userbot_dispatcher
 
     async def handle(self, event: UserbotRegistered) -> None:
-        await new_userbot.kiq(
+        await new_userbot.kiq(  # ty: ignore[no-matching-overload]
             bot_id=event.bot_id,
             userbot_id=event.userbot_id,
             owner_id=event.owner_id,
@@ -84,7 +84,7 @@ class EnqueueBroadcastStarted(EventListener[BroadcastStarted]):
     event_type = BroadcastStarted
 
     async def handle(self, event: BroadcastStarted) -> None:
-        await run_broadcast.kiq(
+        await run_broadcast.kiq(  # ty: ignore[no-matching-overload]
             bot_id=event.bot_id,
             broadcast_id=event.broadcast_id,
         )

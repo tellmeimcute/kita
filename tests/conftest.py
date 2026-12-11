@@ -2,6 +2,7 @@ import os
 from collections.abc import Callable
 from datetime import UTC, datetime
 from itertools import count
+from typing import Any
 
 import pytest
 from cryptography.fernet import Fernet
@@ -28,7 +29,7 @@ def user_dto_factory(id_generator) -> Callable[..., UserDTO]:
     def _create_user(**kwargs) -> UserDTO:
         user_id = next(id_generator)
 
-        default_kwargs = {
+        default_kwargs: dict[str, Any] = {
             "user_id": user_id,
             "username": f"test_user_{user_id}",
             "name": "testing",
@@ -51,7 +52,7 @@ def suggestion_factory(id_generator, test_user_dto: UserDTO) -> Callable[..., Su
     def _create_suggestion(**kwargs) -> SuggestionFullDTO:
         suggestion_id = next(id_generator)
 
-        default_kwargs = {
+        default_kwargs: dict[str, Any] = {
             "id": suggestion_id,
             "author_id": test_user_dto.user_id,
             "status": SuggestionStatus.PENDING,

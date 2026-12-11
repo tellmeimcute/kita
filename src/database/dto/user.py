@@ -9,6 +9,10 @@ if TYPE_CHECKING:
     from aiogram.types import User as AiogramUser
 
 
+def _format_moment(value: datetime | None) -> str:
+    return value.strftime("%d/%m/%Y, %H:%M:%S") if value else "—"
+
+
 class UserDTO(TrackableDto):
     user_id: int
     username: str | None
@@ -24,15 +28,15 @@ class UserDTO(TrackableDto):
             "username": user_data.username,
         }
 
-        current_data = self.model_dump(include=new_data.keys())
+        current_data = self.model_dump(include=set(new_data))
         for key, value in new_data.items():
             if current_data[key] != value:
                 setattr(self, key, value)
 
     def to_i18n_kwargs(self) -> dict:
         data = self.model_dump(mode="json")
-        updated_at = self.updated_at.strftime("%d/%m/%Y, %H:%M:%S")
-        created_at = self.created_at.strftime("%d/%m/%Y, %H:%M:%S")
+        updated_at = _format_moment(self.updated_at)
+        created_at = _format_moment(self.created_at)
 
         username = f"@{self.username}" if self.username else "N/A"
 

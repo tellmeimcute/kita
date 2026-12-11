@@ -23,7 +23,7 @@ class UserBotDTO(TrackableDto):
         return T_ME + self.username
 
     @property
-    def shifted_channel_id(self) -> int:
+    def shifted_channel_id(self) -> int | None:
         """
         Returns shifted chat ID (positive and without "-100" prefix).
         Mostly used for private links like t.me/c/chat_id/message_id
@@ -34,6 +34,9 @@ class UserBotDTO(TrackableDto):
         -1 * 10 ^ (number_length + 2)
         Finally, self.id is substracted from that number
         """
+        if self.channel_id is None:
+            return None
+
         short_id = str(self.channel_id).replace("-100", "")
         shift = int(-1 * pow(10, len(short_id) + 2))
         return shift - self.channel_id

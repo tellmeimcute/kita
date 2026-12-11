@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 
 from events import Event, EventBus, EventListener, ListenerRegistry, SuggestionAccepted
+from events.registry import ListenerEntry
 
 
 @dataclass(frozen=True, slots=True)
@@ -10,7 +11,7 @@ class OtherEvent(Event):
 
 class Recorder(EventListener[Event]):
     def __init__(self, event_type: type[Event]):
-        self.event_type = event_type
+        self.event_type = event_type  # ty: ignore[invalid-attribute-access]
         self.events: list[Event] = []
 
     async def handle(self, event: Event) -> None:
@@ -46,7 +47,7 @@ class FakeResolver:
         return self._instances[key]
 
 
-def make_bus(*entries: EventListener | type) -> EventBus:
+def make_bus(*entries: ListenerEntry) -> EventBus:
     return EventBus(ListenerRegistry(entries), FakeResolver())
 
 
@@ -106,7 +107,10 @@ async def test_flush_keeps_the_publish_order():
     bus.end()
     await bus.flush()
 
-    assert [event.suggestion_id for event in recorder.events] == [1, 2]
+    assert [e.suggestion_id for e in recorder.events if isinstance(e, SuggestionAccepted)] == [
+        1,
+        2,
+    ]
 
 
 async def test_discard_drops_deferred_events():

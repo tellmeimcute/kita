@@ -1,5 +1,6 @@
 from datetime import UTC, datetime
 from types import SimpleNamespace
+from typing import cast
 from unittest.mock import AsyncMock, MagicMock
 
 from aiogram.exceptions import (
@@ -12,6 +13,7 @@ from aiogram.exceptions import (
 )
 from aiogram.types import Chat, Message
 
+from core.config import Config
 from core.config.broadcast import BroadcastConfig
 from database.dto import BroadcastDTO, BroadcastRecipientDTO, SendResult
 from database.enums import BroadcastRecipientStatus, BroadcastStatus
@@ -227,7 +229,9 @@ def classify(exc: BaseException) -> tuple[BroadcastRecipientStatus, str, float |
 def make_run(min_samples: int = 5) -> RunBroadcastUseCase:
     context = MagicMock()
     context.get_current.return_value = MagicMock(id=123)
-    config = SimpleNamespace(broadcast=BroadcastConfig(abort_min_samples=min_samples))
+    config = cast(
+        Config, SimpleNamespace(broadcast=BroadcastConfig(abort_min_samples=min_samples))
+    )
     return RunBroadcastUseCase(
         context,
         MagicMock(),
@@ -242,7 +246,7 @@ def make_run(min_samples: int = 5) -> RunBroadcastUseCase:
 def make_deliver(notifier) -> DeliverBroadcastBatchUseCase:
     context = MagicMock()
     context.get_current.return_value = MagicMock(id=123)
-    config = SimpleNamespace(broadcast=BroadcastConfig())
+    config = cast(Config, SimpleNamespace(broadcast=BroadcastConfig()))
     return DeliverBroadcastBatchUseCase(context, notifier, config)
 
 

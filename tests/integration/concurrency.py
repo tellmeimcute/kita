@@ -38,7 +38,9 @@ async def run_in_parallel(
             return await action(service_factory(second_session))
 
     try:
-        return await asyncio.gather(first_request(), second_request(), return_exceptions=True)
+        return list(
+            await asyncio.gather(first_request(), second_request(), return_exceptions=True)
+        )
     finally:
         await first_session.close()
         await second_session.close()

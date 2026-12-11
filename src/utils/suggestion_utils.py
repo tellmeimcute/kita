@@ -1,3 +1,5 @@
+from typing import Any, cast
+
 from aiogram.utils.media_group import MediaGroupBuilder
 
 from core.html import quote
@@ -36,7 +38,7 @@ class SuggestionUtils:
         caption = self._translator.i18n_text(i18n_key, i18n_kwargs)
         mediagroup = MediaGroupBuilder(caption=caption)
         for media in dto.media:
-            mediagroup.add(type=media.filetype, media=media.telegram_file_id)
+            mediagroup.add(type=cast(Any, media.filetype), media=media.telegram_file_id)
         return mediagroup.build()
 
     def get_i18n_kwargs(self, dto: SuggestionFullDTO):

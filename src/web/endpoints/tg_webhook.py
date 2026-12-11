@@ -30,7 +30,7 @@ class TelegramWebhookEndpoint(BaseTgWebhookEndpoint):
         update: Annotated[Update, Body()],
         uow: FromDishka[UnitOfWorkProtocol],
         userbot_service: FromDishka[UserBotServiceProtocol],
-    ):
+    ) -> Response:
         async with uow.transaction():
             userbot = await userbot_service.get(bot_id)
 
@@ -49,24 +49,30 @@ class TelegramWebhookEndpoint(BaseTgWebhookEndpoint):
         return Response(status_code=status.HTTP_200_OK)
 
 
-class UserBotRegistrarEndpoint(TelegramWebhookEndpoint):
+class UserBotRegistrarEndpoint(BaseTgWebhookEndpoint):
     def __init__(
         self,
         dp: Dispatcher,
         config: Config,
     ):
         super().__init__(dp, config)
-        self.bot = None
+        self._bot: Bot | None = None
+
+    @property
+    def bot(self) -> Bot:
+        if self._bot is None:  # pragma: no cover - assigned on app startup
+            raise RuntimeError("Registrar bot is not assigned to the endpoint")
+        return self._bot
 
     def assign_bot(self, bot: Bot):
-        self.bot = bot
+        self._bot = bot
 
     async def _handle(
         self,
         update: Annotated[Update, Body()],
         crypto: FromDishka[Cryptographer],
         x_telegram_bot_api_secret_token: Annotated[str, Header()] = "",
-    ):
+    ) -> Response:
         if not crypto.verify_bot_secret(x_telegram_bot_api_secret_token, self.bot.id):
             logger.warning("Invalid secret token for bot {}", self.bot.id)
             raise HTTPException(

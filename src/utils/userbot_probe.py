@@ -3,8 +3,7 @@ from dataclasses import dataclass
 from aiogram import Bot
 from aiogram.enums import ChatMemberStatus
 from aiogram.exceptions import TelegramBadRequest, TelegramUnauthorizedError
-from aiogram.types import ChatFullInfo
-from aiogram.types import User as AiogramUser
+from aiogram.types import BotFullInfo, ChatFullInfo
 from aiogram.utils.token import TokenValidationError, extract_bot_id
 from loguru import logger
 
@@ -19,11 +18,11 @@ from core.exceptions import (
 
 @dataclass(frozen=True)
 class UserbotProbe:
-    bot_info: AiogramUser
+    bot_info: BotFullInfo
     channel: ChatFullInfo
 
 
-def validate_channel_id(input_str: str | None):
+def validate_channel_id(input_str: str | None) -> int | str | None:
     if not input_str:
         return None
 
@@ -46,6 +45,9 @@ def parse_token(raw_token: str | None, expected_bot_id: int | None = None) -> st
 
     Raises ``InvalidTokenError``/``TokenFromAnotherBotError``.
     """
+    if raw_token is None:
+        raise InvalidTokenError()
+
     try:
         token = raw_token.strip()
         token_bot_id = extract_bot_id(token)
@@ -58,7 +60,7 @@ def parse_token(raw_token: str | None, expected_bot_id: int | None = None) -> st
     return token
 
 
-async def probe_token(bot: Bot) -> AiogramUser:
+async def probe_token(bot: Bot) -> BotFullInfo:
     """Check that the token is alive and return the bot info."""
     try:
         return await bot.get_me()

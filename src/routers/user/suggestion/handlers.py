@@ -19,12 +19,16 @@ async def on_album_received(
     suggestion_service: FromDishka[SuggestionServiceProtocol],
     events: FromDishka[EventBusProtocol],
 ):
-    user_dto: UserDTO = manager.middleware_data.get("user_dto")
-    profile_dto: UserProfileDTO = manager.middleware_data.get("profile_dto")
+    user_dto: UserDTO = manager.middleware_data["user_dto"]
+    profile_dto: UserProfileDTO = manager.middleware_data["profile_dto"]
     album = manager.middleware_data.get("album")
 
     if not album:
-        album = (message,)
+        album = [message]
+
+    bot = message.bot
+    if bot is None:  # pragma: no cover - aiogram always binds the bot to the event
+        return
 
     try:
         async with uow.transaction():
@@ -33,9 +37,7 @@ async def on_album_received(
                 album,
                 anonymous=profile_dto.prefer_anonymous,
             )
-            await events.publish(
-                SuggestionCreated(bot_id=message.bot.id, suggestion_id=suggestion_dto.id)
-            )
+            await events.publish(SuggestionCreated(bot_id=bot.id, suggestion_id=suggestion_dto.id))
     except UnsupportedPayload:
         manager.dialog_data["something_wrong"] = "suggestion_error_media"
         return

@@ -1,3 +1,5 @@
+from typing import Any
+
 from aiogram.filters import Filter
 from aiogram.types import Message
 from aiogram.utils.i18n import gettext as _
@@ -19,7 +21,9 @@ class BaseI18nFilter(Filter):
 
 
 class I18nTextFilter(BaseI18nFilter):
-    async def __call__(self, message: Message) -> bool | dict[str, str]:
+    async def __call__(  # ty: ignore[incompatible-mutable-override]
+        self, message: Message
+    ) -> bool | dict[str, Any]:
         text = self._prepare_text(message)
         if not text:
             return False
@@ -34,7 +38,9 @@ class TextArgsFilter(BaseI18nFilter):
         super().__init__(i18n_key, **return_data)
         self.schema = schema
 
-    async def __call__(self, message: Message) -> bool | dict[str, str]:
+    async def __call__(  # ty: ignore[incompatible-mutable-override]
+        self, message: Message
+    ) -> bool | dict[str, Any]:
         text = self._prepare_text(message)
         if not text:
             return False

@@ -1,6 +1,5 @@
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
-from typing import Literal
 
 
 @dataclass(frozen=True)
@@ -11,7 +10,7 @@ class RedisKey:
 
 @dataclass(frozen=True)
 class MediaGroupKey(RedisKey):
-    media_group_id: int | None = None
+    media_group_id: str | None = None
 
 
 class KeyBuilder(ABC):
@@ -19,7 +18,8 @@ class KeyBuilder(ABC):
     def build(
         self,
         key: RedisKey,
-    ): ...
+        part: str | list[str] | None = None,
+    ) -> str: ...
 
 
 class KitaKeyBuilder(KeyBuilder):
@@ -39,8 +39,8 @@ class KitaKeyBuilder(KeyBuilder):
     def build(
         self,
         key: RedisKey,
-        part: str | list[str] = None,
-    ):
+        part: str | list[str] | None = None,
+    ) -> str:
         parts = [self.prefix]
         if self.with_bot_id:
             parts.append(str(key.bot_id))
@@ -58,9 +58,12 @@ class KitaKeyBuilder(KeyBuilder):
 class MediaGroupKeyBuilder(KitaKeyBuilder):
     def build(
         self,
-        key: MediaGroupKey,
-        part: Literal["lock", "media_group"] = None,
-    ):
+        key: RedisKey,
+        part: str | list[str] | None = None,
+    ) -> str:
+        if not isinstance(key, MediaGroupKey):
+            raise TypeError("MediaGroupKeyBuilder takes MediaGroupKey only")
+
         parts = [self.prefix]
 
         if self.with_bot_id:
@@ -69,7 +72,9 @@ class MediaGroupKeyBuilder(KitaKeyBuilder):
             parts.append(str(key.user_id))
 
         parts.append(str(key.media_group_id))
-        if part:
+        if isinstance(part, str):
             parts.append(part)
+        elif part:
+            parts.extend(part)
 
         return self.separator.join(parts)

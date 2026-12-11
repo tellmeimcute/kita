@@ -1,3 +1,5 @@
+from pydantic import SecretStr
+
 from core.userbot_dispatcher import UserbotDispatcherState
 from database.dto import UserDTO
 from interfaces import (
@@ -30,14 +32,14 @@ class UserbotUpdateTokenUseCase(UserbotUseCase):
         self._userbot_dispatcher = userbot_dispatcher
 
     async def execute(self, caller_dto: UserDTO, userbot_id: int, raw_token: str | None) -> None:
-        userbot = await super().execute(caller_dto, userbot_id)
+        userbot = await self._fetch_userbot(caller_dto, userbot_id)
 
         token = parse_token(raw_token, expected_bot_id=userbot_id)
         async with self._resolver.temp_bot(token) as tmp_bot:
             await probe_token(tmp_bot)
 
         async with self._uow.transaction():
-            userbot.token = token
+            userbot.token = SecretStr(token)
             await self._userbot_service.save(userbot)
 
         if userbot.active:

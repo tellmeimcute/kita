@@ -69,7 +69,7 @@ class TestPaceRequests:
         async def fake_sleep(delay: float) -> None:
             events.append(f"sleep:{delay}")
 
-        async def fake_send(b, m):
+        async def fake_send(bot, method):
             events.append("send")
             return "ok"
 

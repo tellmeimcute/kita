@@ -30,7 +30,7 @@ async def prefer_anon_toggle(
     uow: FromDishka[UnitOfWorkProtocol],
     user_profile_service: FromDishka[UserProfileServiceProtocol],
 ):
-    profile_dto: UserProfileDTO = manager.middleware_data.get("profile_dto")
+    profile_dto: UserProfileDTO = manager.middleware_data["profile_dto"]
 
     profile_dto.prefer_anonymous = not profile_dto.prefer_anonymous
     async with uow.transaction():

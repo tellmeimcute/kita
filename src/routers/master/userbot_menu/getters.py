@@ -51,7 +51,7 @@ async def owned_userbots(
     userbot_service: FromDishka[UserBotServiceProtocol],
     **kwargs,
 ):
-    user_dto: UserDTO = dialog_manager.middleware_data.get("user_dto")
+    user_dto: UserDTO = dialog_manager.middleware_data["user_dto"]
     async with uow.transaction():
         userbots = await userbot_service.get_by_owner_id(user_dto.user_id)
 

@@ -136,6 +136,7 @@ async def test_save_applies_changed_fields(repository_context: RepositoryContext
 
     async with ctx.uow.transaction():
         dto = await ctx.suggestion_repo.get_by_id(created.id)
+        assert dto is not None
         dto.status = SuggestionStatus.DECLINED
         dto.caption = "changed"
         await ctx.suggestion_repo.save(dto)
@@ -153,6 +154,7 @@ async def test_save_of_untouched_dto_keeps_row_as_is(repository_context: Reposit
 
     async with ctx.uow.transaction():
         dto = await ctx.suggestion_repo.get_by_id(created.id)
+        assert dto is not None
         await ctx.suggestion_repo.save(dto)
 
     row = await load_suggestion(ctx, created.id)

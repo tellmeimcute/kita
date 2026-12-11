@@ -4,7 +4,7 @@ from typing import ClassVar
 from loguru import logger
 
 from database.enums import SuggestionStatus as Status
-from events import Event, SuggestionAccepted, SuggestionDeclined
+from events import SuggestionAccepted, SuggestionDeclined
 from interfaces import (
     BotContextProtocol,
     EventBusProtocol,
@@ -22,7 +22,7 @@ class ModerationResult:
 
 
 class ModerateSuggestionUseCase(BotMixin):
-    VERDICT_EVENTS: ClassVar[dict[Status, type[Event]]] = {
+    VERDICT_EVENTS: ClassVar[dict[Status, type[SuggestionAccepted] | type[SuggestionDeclined]]] = {
         Status.ACCEPTED: SuggestionAccepted,
         Status.DECLINED: SuggestionDeclined,
     }

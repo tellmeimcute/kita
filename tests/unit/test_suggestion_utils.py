@@ -1,10 +1,12 @@
 from collections.abc import Callable
 from datetime import UTC, datetime
+from typing import Any, cast
 
 import pytest
 from aiogram.types import InputMediaPhoto, InputMediaVideo
 
 from core.consts import T_ME
+from core.i18n_translator import Translator
 from database.dto import MediaDTO, SuggestionFullDTO, UserBotDTO, UserDTO
 from database.enums import SuggestionStatus
 from utils.suggestion_utils import SuggestionUtils
@@ -58,13 +60,13 @@ def author() -> UserDTO:
 
 @pytest.fixture
 def suggestion_utils(userbot_dto: UserBotDTO) -> SuggestionUtils:
-    return SuggestionUtils(userbot_dto, FakeTranslator())
+    return SuggestionUtils(userbot_dto, cast(Translator, FakeTranslator()))
 
 
 @pytest.fixture
 def make_suggestion(author: UserDTO) -> Callable[..., SuggestionFullDTO]:
     def _make_suggestion(**kwargs) -> SuggestionFullDTO:
-        default_kwargs = {
+        default_kwargs: dict[str, Any] = {
             "id": 1,
             "author_id": author.user_id,
             "status": SuggestionStatus.PENDING,

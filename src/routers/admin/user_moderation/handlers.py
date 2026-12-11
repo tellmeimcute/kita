@@ -42,7 +42,11 @@ async def set_user_filter(
     manager: DialogManager,
     **kwargs,
 ):
-    manager.dialog_data["user_filter"] = button.widget_id.removeprefix("filter_")
+    widget_id = button.widget_id
+    if widget_id is None:
+        return
+
+    manager.dialog_data["user_filter"] = widget_id.removeprefix("filter_")
     await manager.update()
 
 
@@ -56,7 +60,7 @@ async def select_user(
     user_profile_service: FromDishka[UserProfileServiceProtocol],
 ):
     try:
-        id_command = IDCommand(target_id=message.text)
+        id_command = IDCommand(target_id=message.text or "")
         async with uow.transaction():
             target_dto = await user_service.get(id_command.target_id)
             target_profile = await user_profile_service.get(id_command.target_id)
@@ -80,7 +84,7 @@ async def _apply_role_change(
     usecase: RoleChangeUseCase,
     translator: FromDishka[Translator],
 ) -> None:
-    user_dto: UserDTO = manager.middleware_data.get("user_dto")
+    user_dto: UserDTO = manager.middleware_data["user_dto"]
     target_id = manager.dialog_data.get("selected_user_id")
     if not target_id:
         return
@@ -108,7 +112,7 @@ async def user_promote(
     manager: DialogManager,
     usecase: FromDishka[PromoteUserUseCase],
 ):
-    await _apply_role_change(callback, button, manager, usecase=usecase)
+    await _apply_role_change(callback, button, manager, usecase=usecase)  # type: ignore
 
 
 @inject
@@ -118,7 +122,7 @@ async def user_demote(
     manager: DialogManager,
     usecase: FromDishka[DemoteUserUseCase],
 ):
-    await _apply_role_change(callback, button, manager, usecase=usecase)
+    await _apply_role_change(callback, button, manager, usecase=usecase)  # type: ignore
 
 
 @inject
@@ -128,7 +132,7 @@ async def user_ban(
     manager: DialogManager,
     usecase: FromDishka[BanUserUseCase],
 ):
-    await _apply_role_change(callback, button, manager, usecase=usecase)
+    await _apply_role_change(callback, button, manager, usecase=usecase)  # type: ignore
 
 
 @inject
@@ -140,7 +144,7 @@ async def message_to_user(
     user_service: FromDishka[UserServiceProtocol],
     message_user_usecase: FromDishka[MessageUserUseCase],
 ):
-    user_dto: UserDTO = manager.middleware_data.get("user_dto")
+    user_dto: UserDTO = manager.middleware_data["user_dto"]
     user_id = manager.dialog_data["selected_user_id"]
     if not user_id:
         return
@@ -150,9 +154,12 @@ async def message_to_user(
     async with uow.transaction():
         target_dto = await user_service.get(int(user_id))
 
+    if target_dto is None:
+        return
+
     album: list[Message] | None = manager.middleware_data.get("album")
     if not album:
-        album = (message,)
+        album = [message]
 
     album_ids = [m.message_id for m in album]
 

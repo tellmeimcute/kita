@@ -32,6 +32,9 @@ async def admin_notify_new_suggestion(
 ):
     admin_profiles = await profile_service.get_admins()
     suggestion = await suggestion_service.get(suggestion_id)
+    if suggestion is None:
+        logger.warning("Suggestion {} is gone, nothing to notify admins about", suggestion_id)
+        return
 
     with i18n.context():
         for profile in admin_profiles:
@@ -57,6 +60,10 @@ async def suggestion_accepted(
     i18n: FromDishka[I18n],
 ):
     suggestion = await suggestion_service.get(suggestion_id)
+    if suggestion is None or userbot.channel_id is None:
+        logger.warning("Suggestion {} or the channel of the userbot is gone", suggestion_id)
+        return
+
     post_url = None
 
     with i18n.context():
@@ -87,6 +94,9 @@ async def admin_notify_new_user(
 ):
     admin = await user_service.get(userbot.owner_id)
     new_user = await user_service.get(new_user_id)
+    if admin is None or new_user is None:
+        logger.warning("Cannot notify admins about {}: owner or user is gone", new_user_id)
+        return
 
     with i18n.context(), i18n.use_locale(admin.language_code):
         i18n_kwargs = dict(new_user_dto=new_user.to_i18n_kwargs())

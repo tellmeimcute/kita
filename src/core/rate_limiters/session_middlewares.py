@@ -66,6 +66,8 @@ class RetryFloodControl(BaseRequestMiddleware):
                 )
                 await asyncio.sleep(delay)
 
+        raise RuntimeError("Retry loop finished without result")  # pragma: no cover
+
 
 class PaceRequests(BaseRequestMiddleware):
     """Sleeps until the slot reserved by the GCRA limiter, then sends."""

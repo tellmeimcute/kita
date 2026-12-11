@@ -38,7 +38,7 @@ class WebhookService:
         webhook_request = SetWebhook(
             url=webhook_url,
             secret_token=secret_token,
-            allowed_updates=allowed_updates,
+            allowed_updates=list(allowed_updates),
             drop_pending_updates=True,
         )
 

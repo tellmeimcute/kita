@@ -1,11 +1,11 @@
 import asyncio
 from abc import ABC, abstractmethod
-from typing import Annotated
+from typing import Annotated, Any
 
 from aiogram import Bot, Dispatcher
 from aiogram.types import Update
 from dishka.integrations.fastapi import FromDishka, inject
-from fastapi import Body, Depends, FastAPI, Header, HTTPException, Path, status
+from fastapi import FastAPI, Header, HTTPException, Path, Response, status
 from loguru import logger
 
 from core.config import Config
@@ -35,7 +35,7 @@ class BaseTgWebhookEndpoint(ABC):
         dp: Dispatcher,
         config: Config,
     ):
-        self.bot_resolver: BotResolverProtocol | None = None
+        self._bot_resolver: BotResolverProtocol | None = None
 
         self.dp = dp
         self.config = config
@@ -43,8 +43,14 @@ class BaseTgWebhookEndpoint(ABC):
 
         self._semaphore = asyncio.Semaphore(config.webhook.max_concurrent_updates)
 
+    @property
+    def bot_resolver(self) -> BotResolverProtocol:
+        if self._bot_resolver is None:  # pragma: no cover - assigned on app startup
+            raise RuntimeError("Bot resolver is not assigned to the webhook endpoint")
+        return self._bot_resolver
+
     def assign_resolver(self, resolver: BotResolverProtocol):
-        self.bot_resolver = resolver
+        self._bot_resolver = resolver
 
     def register(self, app: FastAPI, path: str):
         app.add_api_route(
@@ -72,7 +78,7 @@ class BaseTgWebhookEndpoint(ABC):
 
         logger.info("Dispatcher shutdown and {} tasks cleaned up", len(tasks))
 
-    async def _feed_update(self, bot: Bot, update: Update, userbot: UserBotDTO) -> None:
+    async def _feed_update(self, bot: Bot, update: Update, userbot: UserBotDTO | None) -> None:
         async with self._semaphore, self.bot_resolver.with_bot(bot):
             try:
                 await self.dp.feed_update(bot, update, userbot_dto=userbot)
@@ -84,10 +90,5 @@ class BaseTgWebhookEndpoint(ABC):
                 )
 
     @abstractmethod
-    async def _handle(
-        self,
-        bot_id: Annotated[int, Path()],
-        is_token_valid: Annotated[bool, Depends(verify_secret_token)],
-        update: Annotated[Update, Body()],
-    ):
+    async def _handle(self, *args: Any, **kwargs: Any) -> Response:
         raise NotImplementedError

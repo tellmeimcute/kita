@@ -33,7 +33,10 @@ class UserRepository(BaseRepository):
         result = await self._session.execute(stmt)
         orm_model = result.scalar_one_or_none()
         if orm_model is None:
-            return Created(await self.get_by_id(prep_user_dto.user_id), created=False)
+            existing = await self.get_by_id(prep_user_dto.user_id)
+            if existing is None:  # pragma: no cover - the row exists after ON CONFLICT
+                raise RuntimeError(f"User {prep_user_dto.user_id} is missing after upsert")
+            return Created(existing, created=False)
 
         return Created(UserDTO.model_validate(orm_model), created=True)
 

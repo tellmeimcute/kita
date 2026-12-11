@@ -37,8 +37,8 @@ async def enter_suggestion_viewer(
     suggestion_viewer: FromDishka[SuggestionViewerProtocol],
     tl: FromDishka[Translator],
 ):
-    user_dto: UserDTO = manager.middleware_data.get("user_dto")
-    state: FSMContext = manager.middleware_data.get("state")
+    user_dto: UserDTO = manager.middleware_data["user_dto"]
+    state: FSMContext = manager.middleware_data["state"]
 
     async with uow.transaction():
         new_ids = await suggestion_service.get_active_ids()
@@ -108,6 +108,9 @@ async def viewer_ban_author(
     suggestion_viewer: FromDishka[SuggestionViewerProtocol],
 ):
     current_suggestion = await suggestion_viewer.get_current()
+    if current_suggestion is None:
+        return None
+
     target_id = current_suggestion.author_id
 
     try:
@@ -146,10 +149,13 @@ async def message_to_user(
     album: list[Message] | None = None,
 ):
     current_suggestion = await suggestion_viewer.get_current()
+    if current_suggestion is None:
+        return
+
     target_dto = current_suggestion.author
 
     if not album:
-        album = (message,)
+        album = [message]
 
     album_ids = [m.message_id for m in album]
 

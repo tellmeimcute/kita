@@ -1,3 +1,4 @@
+from typing import Any, cast
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -72,7 +73,7 @@ async def test_probe_failure_keeps_userbot_inactive(
     async with ctx.uow.transaction():
         await ctx.userbot_service.update(BOT_ID, active=False)
     tg_bot.get_chat = AsyncMock(
-        side_effect=TelegramBadRequest(method="getChat", message="Chat not found")
+        side_effect=TelegramBadRequest(method=cast(Any, "getChat"), message="Chat not found")
     )
 
     with pytest.raises(BadRequestError):
@@ -95,7 +96,7 @@ async def test_invalid_token_keeps_userbot_inactive(
     async with ctx.uow.transaction():
         await ctx.userbot_service.update(BOT_ID, active=False)
     tg_bot.get_me = AsyncMock(
-        side_effect=TelegramUnauthorizedError(method="getMe", message="Unauthorized")
+        side_effect=TelegramUnauthorizedError(method=cast(Any, "getMe"), message="Unauthorized")
     )
 
     with pytest.raises(InvalidTokenError):

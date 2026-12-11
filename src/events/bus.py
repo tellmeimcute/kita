@@ -1,3 +1,5 @@
+from typing import Any
+
 from loguru import logger
 
 from interfaces import EventListenerProtocol, ListenerResolverProtocol
@@ -61,7 +63,7 @@ class EventBus:
             except Exception:
                 logger.exception("Listener {} failed on {}", _label(entry), event)
 
-    async def _resolve(self, entry: ListenerEntry) -> EventListenerProtocol:
+    async def _resolve(self, entry: ListenerEntry) -> EventListenerProtocol[Any]:
         if isinstance(entry, type):
             return await self._resolver.get(entry)
 

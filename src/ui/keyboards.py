@@ -6,7 +6,7 @@ class ReplyKeyboard:
     @classmethod
     def build(cls, *buttons: list[KeyboardButton], one_time: bool = False):
         return ReplyKeyboardMarkup(
-            keyboard=buttons,
+            keyboard=list(buttons),
             resize_keyboard=True,
             one_time_keyboard=one_time,
         )

@@ -62,33 +62,36 @@ async def execute_banner(
     builder.button(text=btn_text, url=userbot_dto.bot_url)
     markup = builder.as_markup()
 
-    user_dto: UserDTO = manager.middleware_data.get("user_dto")
+    user_dto: UserDTO = manager.middleware_data["user_dto"]
     chat_target = user_dto.user_id
 
-    text = quote(banner_text)
+    text = quote(banner_text) or ""
+    bot = callback.bot
+    if bot is None:  # pragma: no cover - aiogram always binds the bot to the event
+        return
 
     if not media_type:
-        await callback.bot.send_message(
+        await bot.send_message(
             chat_target,
             text=text,
             reply_markup=markup,
         )
     elif media_type == "photo":
-        await callback.bot.send_photo(
+        await bot.send_photo(
             chat_target,
             photo=media_file_id,
             caption=text,
             reply_markup=markup,
         )
     elif media_type == "video":
-        await callback.bot.send_video(
+        await bot.send_video(
             chat_target,
             video=media_file_id,
             caption=text,
             reply_markup=markup,
         )
     elif media_type == "animation":
-        await callback.bot.send_animation(
+        await bot.send_animation(
             chat_target,
             animation=media_file_id,
             caption=text,

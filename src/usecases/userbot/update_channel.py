@@ -29,7 +29,7 @@ class UserbotUpdateChannelUseCase(UserbotUseCase):
     async def execute(
         self, caller_dto: UserDTO, userbot_id: int, raw_channel: str | None
     ) -> UserBotDTO:
-        userbot = await super().execute(caller_dto, userbot_id)
+        userbot = await self._fetch_userbot(caller_dto, userbot_id)
 
         channel_id = validate_channel_id(raw_channel)
         if not channel_id:

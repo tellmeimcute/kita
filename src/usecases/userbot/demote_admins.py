@@ -26,7 +26,7 @@ class UserbotDemoteAdminsUseCase(UserbotUseCase):
         self._profile_service = profile_service
 
     async def execute(self, caller_dto: UserDTO, userbot_id: int) -> int:
-        userbot = await super().execute(caller_dto, userbot_id)
+        userbot = await self._fetch_userbot(caller_dto, userbot_id)
 
         bot = self._resolver.get_or_create(userbot_id, userbot.token.get_secret_value())
 

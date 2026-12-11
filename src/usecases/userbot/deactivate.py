@@ -7,7 +7,7 @@ class UserbotDeactivateUseCase(BaseToggle):
     __slots__ = ()
 
     async def execute(self, caller_dto: UserDTO, userbot_id: int) -> UserBotDTO:
-        userbot = await super().execute(caller_dto, userbot_id)
+        userbot = await self._fetch_userbot(caller_dto, userbot_id)
 
         if not userbot.active:
             return userbot

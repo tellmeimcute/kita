@@ -1,3 +1,4 @@
+from typing import Any, cast
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -77,7 +78,9 @@ class TestProbeToken:
 
     async def test_unauthorized(self, mock_bot):
         mock_bot.get_me = AsyncMock(
-            side_effect=TelegramUnauthorizedError(method="getMe", message="Unauthorized")
+            side_effect=TelegramUnauthorizedError(
+                method=cast(Any, "getMe"), message="Unauthorized"
+            )
         )
 
         with pytest.raises(InvalidTokenError):
@@ -95,7 +98,9 @@ class TestProbeUserbot:
 
     async def test_invalid_token(self, mock_bot):
         mock_bot.get_me = AsyncMock(
-            side_effect=TelegramUnauthorizedError(method="getMe", message="Unauthorized")
+            side_effect=TelegramUnauthorizedError(
+                method=cast(Any, "getMe"), message="Unauthorized"
+            )
         )
 
         with pytest.raises(InvalidTokenError):
@@ -103,7 +108,7 @@ class TestProbeUserbot:
 
     async def test_bad_request(self, mock_bot):
         mock_bot.get_chat = AsyncMock(
-            side_effect=TelegramBadRequest(method="getChat", message="Chat not found")
+            side_effect=TelegramBadRequest(method=cast(Any, "getChat"), message="Chat not found")
         )
 
         with pytest.raises(BadRequestError):

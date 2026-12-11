@@ -1,8 +1,8 @@
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from itertools import chain
-from typing import Any
+from typing import Any, cast
 
-from aiogram.types import CallbackQuery
+from aiogram.types import CallbackQuery, InlineKeyboardButton
 from aiogram.utils.i18n import I18n
 from aiogram_dialog import DialogManager, DialogProtocol
 from aiogram_dialog.api.internal import RawKeyboard
@@ -30,10 +30,10 @@ class LocaleGroup(Group):
         container: AsyncContainer = manager.middleware_data[DISHKA_CONTAINER_KEY]
         i18n: I18n = await container.get(I18n)
 
-        return (
+        return [
             Button(I18nText(f"locale_{locale}_string"), id=locale, on_click=self.on_click)
             for locale in i18n.available_locales
-        )
+        ]
 
     async def _render_keyboard(
         self,
@@ -52,7 +52,7 @@ class LocaleGroup(Group):
                     kbd.append([])
                 kbd[0].extend(chain.from_iterable(b_kbd))
         if self.width and kbd:
-            kbd = self._wrap_kbd(kbd[0])
+            kbd = self._wrap_kbd(cast(Iterable[InlineKeyboardButton], kbd[0]))
         return kbd
 
     async def _process_other_callback(

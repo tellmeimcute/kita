@@ -1,7 +1,8 @@
 from collections.abc import Sequence
 from datetime import timedelta
+from typing import cast
 
-from sqlalchemy import BigInteger, and_, exists, func, literal, or_, select, update
+from sqlalchemy import BigInteger, CursorResult, and_, exists, func, literal, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 
 from core.consts import FLOOD_CONTROL_ERROR_CODE
@@ -213,7 +214,7 @@ class BroadcastRecipientRepository(BaseRepository):
                 .values(**values)
             )
             result = await self._session.execute(stmt)
-            if not result.rowcount:
+            if not cast(CursorResult, result).rowcount:
                 continue
             updated += 1
 

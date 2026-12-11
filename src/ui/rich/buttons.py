@@ -8,7 +8,7 @@ from aiogram.types import (
 )
 from aiogram_dialog.api.entities import MarkupVariant
 
-_RICH_FIELDS = frozenset(RichMessageButton.model_fields)
+_RICH_FIELDS = set(RichMessageButton.model_fields)
 _PAYLOAD_FIELDS = _RICH_FIELDS - {"text", "style"}
 
 

@@ -1,4 +1,5 @@
 from collections.abc import Callable
+from typing import cast
 
 import pytest
 from aiogram.types import Message
@@ -13,7 +14,6 @@ from database.dto import SuggestionFullDTO, UserDTO
 from database.enums import SuggestionStatus, UserRole
 from database.repository import UserProfileRepository, UserRepository
 from events import (
-    Event,
     EventBus,
     ListenerRegistry,
     SuggestionAccepted,
@@ -27,6 +27,7 @@ from interfaces import (
     SuggestionRepositoryProtocol,
     SuggestionServiceProtocol,
     UnitOfWorkProtocol,
+    UserProfileRepositoryProtocol,
 )
 from services.user import UserService
 from services.user_profile import UserProfileService
@@ -82,7 +83,7 @@ async def test_verdict_publishes_the_event(
     event_recorder: EventRecorder,
     pending_suggestion: SuggestionFullDTO,
     verdict: SuggestionStatus,
-    event_type: type[Event],
+    event_type: type[SuggestionAccepted] | type[SuggestionDeclined],
 ):
     result = await moderate.execute(pending_suggestion.id, verdict)
 
@@ -150,7 +151,8 @@ async def test_concurrent_first_updates_publish_each_event_once(
             i18n=i18n,
             user_service=UserService(UserRepository(session, bots.context), bots.context),
             profile_service=UserProfileService(
-                UserProfileRepository(session, bots.context), bots.context
+                cast(UserProfileRepositoryProtocol, UserProfileRepository(session, bots.context)),
+                bots.context,
             ),
             events=EventBus(ListenerRegistry(recorder.listeners()), NoListenerResolver()),
         )

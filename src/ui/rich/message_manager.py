@@ -1,9 +1,9 @@
-from typing import TypeGuard
+from typing import TypeGuard, cast
 
 from aiogram import Bot
 from aiogram.enums import ParseMode
 from aiogram.exceptions import TelegramBadRequest
-from aiogram.types import UNSET_PARSE_MODE, InputRichMessage, Message
+from aiogram.types import UNSET_PARSE_MODE, InlineKeyboardMarkup, InputRichMessage, Message
 from aiogram_dialog.api.entities import MarkupVariant, NewMessage, OldMessage
 from aiogram_dialog.manager.message_manager import MessageManager
 from loguru import logger
@@ -41,30 +41,34 @@ class RichMessageManager(MessageManager):
         old_message: OldMessage,
     ) -> Message:
         rich = self._resolve_rich(new_message)
-        if rich is not None:
-            message, reply_markup = rich
-            call_kwargs = {"rich_message": message, "reply_markup": reply_markup}
-        else:
-            call_kwargs = {
-                "text": new_message.text,
-                "parse_mode": new_message.parse_mode,
-                "link_preview_options": new_message.link_preview_options,
-                "reply_markup": new_message.reply_markup,
-            }
-
         try:
-            return await bot.edit_message_text(
-                message_id=old_message.message_id,
-                chat_id=old_message.chat.id,
-                business_connection_id=new_message.business_connection_id,
-                **call_kwargs,
-            )
+            if rich is not None:
+                message, reply_markup = rich
+                edited = await bot.edit_message_text(
+                    message_id=old_message.message_id,
+                    chat_id=old_message.chat.id,
+                    business_connection_id=new_message.business_connection_id,
+                    rich_message=message,
+                    reply_markup=cast(InlineKeyboardMarkup | None, reply_markup),
+                )
+            else:
+                edited = await bot.edit_message_text(
+                    message_id=old_message.message_id,
+                    chat_id=old_message.chat.id,
+                    business_connection_id=new_message.business_connection_id,
+                    text=new_message.text,
+                    parse_mode=new_message.parse_mode,
+                    link_preview_options=new_message.link_preview_options,
+                    reply_markup=cast(InlineKeyboardMarkup | None, new_message.reply_markup),
+                )
         except TelegramBadRequest as err:
             if "message is not modified" in err.message:
                 raise
             logger.warning("Message edit failed ({}), replacing the message", err)
             await self.remove_message_safe(bot, old_message, new_message)
             return await self.send_message(bot, new_message)
+
+        return cast(Message, edited)
 
     def _resolve_rich(
         self,
@@ -73,8 +77,8 @@ class RichMessageManager(MessageManager):
         if new_message.media is not None:
             return None
 
-        if self._is_rich(new_message):
-            return new_message.rich_message, new_message.reply_markup
+        if self._is_rich(new_message) and (rich := new_message.rich_message) is not None:
+            return rich, new_message.reply_markup
 
         if not new_message.text:
             return None

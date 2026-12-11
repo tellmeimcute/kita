@@ -20,13 +20,16 @@ class UserMiddleware(KitaMiddleware):
     async def __call__(
         self,
         handler: Callable[[TelegramObject, dict[str, Any]], Awaitable[Any]],
-        event: Message | CallbackQuery,
+        event: TelegramObject,
         data: dict[str, Any],
     ) -> Any:
+        if not isinstance(event, Message | CallbackQuery):
+            return await handler(event, data)
+
         if not event.from_user or event.from_user.is_bot:
             return logger.warning("No user in event. Stop")
 
-        container: AsyncContainer = data.get(DISHKA_CONTAINER_KEY)
+        container: AsyncContainer = data[DISHKA_CONTAINER_KEY]
         register_or_update = await container.get(UserRegisterOrUpdateUseCase)
 
         uow = await container.get(UnitOfWorkProtocol)

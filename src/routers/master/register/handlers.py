@@ -33,7 +33,7 @@ async def start_registration(
     config: FromDishka[Config],
     tl: FromDishka[Translator],
 ):
-    user_dto: UserDTO = manager.middleware_data.get("user_dto")
+    user_dto: UserDTO = manager.middleware_data["user_dto"]
 
     async with uow.transaction():
         owned = await userbot_service.count_by_owner_id(user_dto.user_id)
@@ -76,7 +76,7 @@ async def channel_id_handler(
     notifier: FromDishka[MessageNotifierProtocol],
     register: FromDishka[UserBotRegisterUseCase],
 ):
-    user_dto: UserDTO = manager.middleware_data.get("user_dto")
+    user_dto: UserDTO = manager.middleware_data["user_dto"]
     raw_token = manager.dialog_data.get("new_userbot_token")
 
     try:

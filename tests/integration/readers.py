@@ -7,7 +7,8 @@ from database.models import Media, Suggestion, UserAlchemy, UserProfile
 
 
 class HasSessionMaker(Protocol):
-    session_maker: async_sessionmaker[AsyncSession]
+    @property
+    def session_maker(self) -> async_sessionmaker[AsyncSession]: ...
 
 
 async def load_suggestion(db: HasSessionMaker, suggestion_id: int) -> Suggestion | None:

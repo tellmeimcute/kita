@@ -42,10 +42,13 @@ class RateLimitMiddleware(KitaMiddleware):
     async def __call__(
         self,
         handler: Callable[[TelegramObject, dict[str, Any]], Awaitable[Any]],
-        event: Message | CallbackQuery,
+        event: TelegramObject,
         data: dict[str, Any],
     ) -> Any:
-        user_dto: UserDTO = data.get("user_dto")
+        if not isinstance(event, Message | CallbackQuery):
+            return await handler(event, data)
+
+        user_dto: UserDTO | None = data.get("user_dto")
         if not user_dto or not event.from_user:
             return logger.warning("No user in event. Stop")
 
@@ -78,7 +81,7 @@ class BaseWidgetRateLimit(RateLimitMiddleware, ABC):
     async def __call__(
         self,
         handler: Callable[[TelegramObject, dict[str, Any]], Awaitable[Any]],
-        event: Message | CallbackQuery,
+        event: TelegramObject,
         data: dict[str, Any],
     ) -> Any:
         if isinstance(event, CallbackQuery) and event.data:

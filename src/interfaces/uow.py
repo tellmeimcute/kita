@@ -1,3 +1,4 @@
+from contextlib import AbstractAsyncContextManager
 from typing import Protocol
 
 from .repository import (
@@ -18,7 +19,7 @@ class UnitOfWorkProtocol(Protocol):
     broadcasts: BroadcastRepositoryProtocol
     broadcast_recipients: BroadcastRecipientRepositoryProtocol
 
-    async def transaction(self): ...
+    def transaction(self) -> AbstractAsyncContextManager[None]: ...
 
     async def commit(self): ...
 

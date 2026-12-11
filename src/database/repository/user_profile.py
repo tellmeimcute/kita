@@ -72,7 +72,10 @@ class UserProfileRepository(BaseRepository):
         result = await self._session.execute(stmt)
         orm_model = result.scalar_one_or_none()
         if orm_model is None:
-            return Created(await self.get_by_id(user_id), created=False)
+            existing = await self.get_by_id(user_id)
+            if existing is None:  # pragma: no cover - the row exists after ON CONFLICT
+                raise RuntimeError(f"Profile for user {user_id} is missing after upsert")
+            return Created(existing, created=False)
 
         return Created(UserProfileDTO.model_validate(orm_model), created=True)
 
@@ -122,7 +125,7 @@ class UserProfileRepository(BaseRepository):
         orm_models = result.scalars().all()
         return UserProfileDTO.from_model_list(orm_models)
 
-    async def demote_admins(self) -> Sequence[int]:
+    async def demote_admins(self) -> Sequence[int]:  # ids of the demoted admins
         owner_id = (
             select(UserBot.owner_id).where(UserBot.bot_id == UserProfile.bot_id).scalar_subquery()
         )

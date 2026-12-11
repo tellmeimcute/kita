@@ -1,4 +1,4 @@
-from core.exceptions import UserbotError
+from core.exceptions import ChannelNotFoundError, UserbotError
 from database.dto import UserBotDTO, UserDTO
 from utils.userbot_probe import probe_userbot
 
@@ -9,10 +9,13 @@ class UserbotActivateUseCase(BaseToggle):
     __slots__ = ()
 
     async def execute(self, caller_dto: UserDTO, userbot_id: int) -> UserBotDTO:
-        userbot = await super().execute(caller_dto, userbot_id)
+        userbot = await self._fetch_userbot(caller_dto, userbot_id)
 
         if userbot.active:
             return userbot
+
+        if userbot.channel_id is None:
+            raise ChannelNotFoundError()
 
         bot = self._bot_for(userbot)
 

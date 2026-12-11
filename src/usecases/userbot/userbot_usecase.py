@@ -21,7 +21,7 @@ class UserbotUseCase(BotMixin):
         self._uow = uow
         self._userbot_service = userbot_service
 
-    async def execute(self, caller_dto: UserDTO, userbot_id: int) -> UserBotDTO:
+    async def _fetch_userbot(self, caller_dto: UserDTO, userbot_id: int) -> UserBotDTO:
         async with self._uow.transaction():
             userbot = await self._userbot_service.get(userbot_id)
 
