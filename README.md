@@ -136,6 +136,16 @@ docker compose run --rm -e PYTHONPATH=/app/src --entrypoint uv bot run python -m
 docker compose up -d --force-recreate bot worker
 ```
 
+## 🔄 Обновление до новой версии
+
+```sh
+git pull
+docker compose up -d --build
+```
+Локали (`.mo`) компилируются в образ на этапе сборки.
+
+Сервис `migrate` (`alembic upgrade head`) стартует автоматически до запуска `bot` и `worker`.
+
 ## 🧪 Тестирование
 
 ```sh
