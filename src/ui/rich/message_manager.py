@@ -70,6 +70,33 @@ class RichMessageManager(MessageManager):
 
         return cast(Message, edited)
 
+    async def remove_inline_kbd(
+        self,
+        bot: Bot,
+        old_message: OldMessage | None,
+    ) -> Message | None:
+        if old_message is None:
+            return None
+        if old_message.business_connection_id:
+            return await super().remove_inline_kbd(bot, old_message)
+        logger.debug(
+            "deleting msg {} in {} instead of removing its keyboard: because rich btns",
+            old_message.message_id,
+            old_message.chat.id,
+        )
+        try:
+            await bot.delete_message(
+                chat_id=old_message.chat.id,
+                message_id=old_message.message_id,
+            )
+        except TelegramBadRequest as err:
+            if "message to delete not found" in err.message:
+                return None
+            if "message can't be deleted" not in err.message:
+                raise
+            return None
+        return None
+
     def _resolve_rich(
         self,
         new_message: NewMessage,

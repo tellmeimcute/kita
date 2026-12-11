@@ -291,6 +291,48 @@ async def test_edit_falls_back_to_replacing_the_message(bot: MagicMock) -> None:
     assert result.message_id == 9
 
 
+async def test_keyboard_removal_deletes_the_message(bot: MagicMock) -> None:
+    await RichMessageManager().remove_kbd(bot, ShowMode.AUTO, old_rich_message(9))
+
+    bot.delete_message.assert_awaited_once_with(chat_id=CHAT.id, message_id=9)
+    bot.edit_message_reply_markup.assert_not_called()
+
+
+async def test_keyboard_removal_ignores_already_deleted_message(bot: MagicMock) -> None:
+    bot.delete_message.side_effect = TelegramBadRequest(
+        method=MagicMock(), message="message to delete not found"
+    )
+
+    await RichMessageManager().remove_kbd(bot, ShowMode.AUTO, old_rich_message(9))
+
+    bot.edit_message_reply_markup.assert_not_called()
+
+
+async def test_undeletable_message_is_left_as_is(bot: MagicMock) -> None:
+    bot.delete_message.side_effect = TelegramBadRequest(
+        method=MagicMock(), message="message can't be deleted"
+    )
+
+    await RichMessageManager().remove_kbd(bot, ShowMode.AUTO, old_rich_message(9))
+
+    bot.edit_message_reply_markup.assert_not_called()
+
+
+async def test_business_message_is_not_deleted(bot: MagicMock) -> None:
+    business_message = OldMessage(
+        chat=CHAT,
+        message_id=9,
+        media_id=None,
+        media_uniq_id=None,
+        business_connection_id="business",
+    )
+
+    await RichMessageManager().remove_kbd(bot, ShowMode.AUTO, business_message)
+
+    bot.delete_message.assert_not_called()
+    bot.edit_message_reply_markup.assert_awaited_once()
+
+
 @pytest.mark.parametrize(
     ("text", "parse_mode"),
     [
