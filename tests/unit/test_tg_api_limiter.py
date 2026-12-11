@@ -12,10 +12,11 @@ from aiogram.methods import (
     SendMediaGroup,
     SendMessage,
     SendPhoto,
+    SendRichMessage,
     SendSticker,
 )
 from aiogram.methods.base import TelegramMethod
-from aiogram.types import InputMediaPhoto
+from aiogram.types import InputMediaPhoto, InputRichMessage
 
 from core.rate_limiters.tg_api import (
     RESERVE_SCRIPT,
@@ -55,6 +56,7 @@ class TestMessageCost:
         "method",
         [
             SendMessage(chat_id=1, text="x"),
+            SendRichMessage(chat_id=1, rich_message=InputRichMessage(html="x")),
             SendPhoto(chat_id=1, photo="file_id"),
             SendSticker(chat_id=1, sticker="file_id"),
             CopyMessage(chat_id=1, from_chat_id=2, message_id=3),
