@@ -65,6 +65,15 @@ class TestSuggestionService:
         with pytest.raises(UnsupportedPayload):
             await service.create(MagicMock(user_id=111), [msg])
 
+    async def test_create_caption_of_emoji_counts_utf16_units(
+        self, service, mock_parser, make_message
+    ):
+        mock_parser.parse_media.return_value = MagicMock()
+        too_long = make_message(caption="🔥" * (SUGGESTION_CAPTION_LIMIT // 2 + 1))
+
+        with pytest.raises(UnsupportedPayload):
+            await service.create(MagicMock(user_id=111), [too_long])
+
     async def test_create_text_at_limit_passes(
         self, service, mock_repo, mock_parser, make_message
     ):

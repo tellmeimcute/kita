@@ -24,6 +24,7 @@ from usecases import (
     UserbotDemoteAdminsUseCase,
     UserBotRegisterUseCase,
     UserbotUpdateChannelUseCase,
+    UserbotUpdateEmojiUseCase,
     UserbotUpdateTokenUseCase,
 )
 
@@ -57,6 +58,7 @@ class UserBotTestContext(BaseContext):
 class ManagementContext(BaseContext):
     update_token: UserbotUpdateTokenUseCase
     update_channel: UserbotUpdateChannelUseCase
+    update_emoji: UserbotUpdateEmojiUseCase
     demote_admins: UserbotDemoteAdminsUseCase
     activate: UserbotActivateUseCase
     deactivate: UserbotDeactivateUseCase
@@ -123,6 +125,7 @@ async def management_context(
         uow=uow,
         update_token=await request_container.get(UserbotUpdateTokenUseCase),
         update_channel=await request_container.get(UserbotUpdateChannelUseCase),
+        update_emoji=await request_container.get(UserbotUpdateEmojiUseCase),
         demote_admins=await request_container.get(UserbotDemoteAdminsUseCase),
         activate=await request_container.get(UserbotActivateUseCase),
         deactivate=await request_container.get(UserbotDeactivateUseCase),

@@ -5,7 +5,7 @@ from typing import Any, cast
 import pytest
 from aiogram.types import InputMediaPhoto, InputMediaVideo
 
-from core.consts import T_ME
+from core.consts import DEFAULT_POST_EMOJI, T_ME
 from core.i18n_translator import Translator
 from database.dto import MediaDTO, SuggestionFullDTO, UserBotDTO, UserDTO
 from database.enums import SuggestionStatus
@@ -151,6 +151,31 @@ def test_kwargs_carry_suggestion_and_userbot_fields(
     assert kwargs["updated_at"] == MOMENT.strftime(DATE_FORMAT)
     assert kwargs["author"]["name"] == "&lt;b&gt;Ann&lt;/b&gt;"
     assert kwargs["author"]["username"] == "@author"
+    assert kwargs["emoji"] == DEFAULT_POST_EMOJI
+
+
+def test_custom_emoji_replaces_default(
+    userbot_dto: UserBotDTO,
+    make_suggestion: Callable[..., SuggestionFullDTO],
+):
+    userbot_dto.post_emoji = "🔥"
+    suggestion_utils = SuggestionUtils(userbot_dto, cast(Translator, FakeTranslator()))
+
+    kwargs = suggestion_utils.get_i18n_kwargs(make_suggestion())
+
+    assert kwargs["emoji"] == "🔥"
+
+
+def test_unsafe_signature_is_replaced_with_default(
+    userbot_dto: UserBotDTO,
+    make_suggestion: Callable[..., SuggestionFullDTO],
+):
+    userbot_dto.post_emoji = '<tg-emoji emoji-id="1">🔥</tg-emoji>'
+    suggestion_utils = SuggestionUtils(userbot_dto, cast(Translator, FakeTranslator()))
+
+    kwargs = suggestion_utils.get_i18n_kwargs(make_suggestion())
+
+    assert kwargs["emoji"] == DEFAULT_POST_EMOJI
 
 
 def test_caption_and_origin_are_escaped(
