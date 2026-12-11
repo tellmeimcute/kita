@@ -68,3 +68,4 @@ def downgrade() -> None:
     op.drop_table('suggestion')
     op.drop_table('users')
     # ### end Alembic commands ###
+    op.execute("DROP TYPE IF EXISTS user_role")
