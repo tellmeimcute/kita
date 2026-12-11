@@ -1,14 +1,10 @@
 from typing import Any
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from pydantic import BaseModel, TypeAdapter
 
 from database.redis.base import BaseRedisRepository
-
-# Constants
-EXPECTED_LRANGE_COUNT = 2
-EXPECTED_SECOND_VALUE = 2
 
 any_adapter = TypeAdapter(Any)
 
@@ -30,6 +26,14 @@ class SecretModel(BaseModel):
 class SecretRepo(BaseRedisRepository):
     model = SecretModel
     _secret_fields = {"secret"}
+
+
+def make_pipe(mock_redis, *, execute_result):
+    pipe = MagicMock()
+    pipe.execute = AsyncMock(return_value=execute_result)
+    pipe.__aenter__.return_value = pipe
+    mock_redis.pipeline = MagicMock(return_value=pipe)
+    return pipe
 
 
 @pytest.fixture
@@ -80,27 +84,41 @@ class TestBaseRedisRepository:
         data1 = SampleModel(name="a", value=1)
         data2 = SampleModel(name="b", value=2)
 
+        pipe = make_pipe(mock_redis, execute_result=[2, True])
+
         await repo.rpush("list_key", data1, data2)
 
-        mock_redis.rpush.assert_called_once()
-        mock_redis.expire.assert_called_once_with("list_key", repo.expiry)
+        # push + TTL must land in one MULTI block, not two round trips
+        mock_redis.pipeline.assert_called_once_with(transaction=True)
+        pipe.rpush.assert_called_once()
+        pipe.expire.assert_called_once_with("list_key", repo.expiry)
+        pipe.execute.assert_awaited_once()
 
-    async def test_lrange_returns_list(self, repo, mock_redis):
-        mock_redis.lrange.return_value = ['{"name": "a", "value": 1}', '{"name": "b", "value": 2}']
+    async def test_llen(self, repo, mock_redis):
+        mock_redis.llen.return_value = 3
 
-        result = await repo.lrange("list_key")
+        assert await repo.llen("list_key") == 3
+        mock_redis.llen.assert_called_once_with("list_key")
 
-        assert len(result) == EXPECTED_LRANGE_COUNT
-        assert result[0].name == "a"
-        assert result[1].value == EXPECTED_SECOND_VALUE
+    async def test_drain_takes_values_and_deletes_key(self, repo, mock_redis):
+        make_pipe(
+            mock_redis,
+            execute_result=[['{"name": "a", "value": 1}', '{"name": "b", "value": 2}'], 1],
+        )
 
-    async def test_lrange_returns_empty_on_error(self, repo, mock_redis):
-        mock_redis.lrange.return_value = ["invalid"]
-        repo.delete = AsyncMock()
+        result = await repo.drain("list_key")
 
-        result = await repo.lrange("bad_list")
+        mock_redis.pipeline.assert_called_once_with(transaction=True)
+        pipe = mock_redis.pipeline.return_value
+        pipe.lrange.assert_called_once_with("list_key", 0, -1)
+        pipe.delete.assert_called_once_with("list_key")
+        assert [item.name for item in result] == ["a", "b"]
 
-        assert result == []
+    async def test_drain_returns_empty_on_decode_error(self, repo, mock_redis):
+        make_pipe(mock_redis, execute_result=[["invalid"], 1])
+
+        # the key is already deleted by the pipeline, nothing left to clean
+        assert await repo.drain("bad_list") == []
 
 
 class TestBaseRedisRepositorySecretFields:
