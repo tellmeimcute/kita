@@ -1,0 +1,404 @@
+from collections.abc import Callable
+from datetime import UTC, datetime
+from unittest.mock import AsyncMock, MagicMock
+
+import pytest
+from aiogram import Bot, Dispatcher, F, Router
+from aiogram.enums import ParseMode
+from aiogram.exceptions import TelegramBadRequest
+from aiogram.fsm.state import State, StatesGroup
+from aiogram.types import (
+    CallbackGame,
+    Chat,
+    ContentType,
+    CopyTextButton,
+    InlineKeyboardButton,
+    InlineKeyboardMarkup,
+    KeyboardButton,
+    Message,
+    ReplyKeyboardMarkup,
+    RichBlockParagraph,
+    RichBlockTableCell,
+    RichMessage,
+    RichTextUnion,
+    WebAppInfo,
+)
+from aiogram_dialog import Dialog, DialogManager, ShowMode, Window, setup_dialogs
+from aiogram_dialog.api.entities import MarkupVariant, MediaAttachment, NewMessage, OldMessage
+from aiogram_dialog.test_tools import BotClient, MockMessageManager
+from aiogram_dialog.test_tools.keyboard import InlineButtonTextLocator
+from aiogram_dialog.widgets.kbd import SwitchTo
+from aiogram_dialog.widgets.text import Const
+
+from core.schemas import UserStats
+from database.dto import TopAuthor, UserDTO
+from routers.admin.menu.getters import get_top_authors
+from routers.admin.menu.leaderboard import LeaderboardRow, build_top_authors_content
+from ui.rich import RichMessageManager, RichNewMessage, RichText, RichWindow, build_button_blocks
+from ui.rich.html_blocks import html_to_blocks
+
+CHAT = Chat(id=1, type="private")
+NOW = datetime(2026, 12, 10, tzinfo=UTC)
+LEADERBOARD_DATA = {
+    "title": "🏆 Топ авторов",
+    "subtitle": "По принятым постам",
+    "empty_text": "пусто",
+    "rows": [
+        LeaderboardRow("🥇", "Иван"),
+        LeaderboardRow("🥈", "Пётр"),
+        LeaderboardRow("4.", "Олег"),
+    ],
+}
+GET_TOP_AUTHORS = get_top_authors.__dishka_orig_func__
+KEYBOARD = InlineKeyboardMarkup(
+    inline_keyboard=[
+        [
+            InlineKeyboardButton(text="Топ", callback_data="a\x1dtop", style="primary"),
+            InlineKeyboardButton(text="Назад", callback_data="a\x1dback"),
+        ],
+    ],
+)
+REPLY_KEYBOARD = ReplyKeyboardMarkup(keyboard=[[KeyboardButton(text="Меню")]])
+BROKEN_RICH_EDIT = TelegramBadRequest(method=MagicMock(), message="message can't be edited")
+
+
+class MenuStates(StatesGroup):
+    main = State()
+    top = State()
+
+
+class RecordingMessageManager(MockMessageManager):
+    def __init__(self) -> None:
+        super().__init__()
+        self.new_messages: list[NewMessage] = []
+
+    async def show_message(
+        self,
+        bot: Bot,
+        new_message: NewMessage,
+        old_message: OldMessage | None,
+    ) -> OldMessage:
+        self.new_messages.append(new_message)
+        return await super().show_message(bot, new_message, old_message)
+
+
+def text_message(message_id: int = 9) -> Message:
+    return Message(message_id=message_id, date=NOW, chat=CHAT, text="plain")
+
+
+def rich_message(message_id: int = 9) -> Message:
+    return Message(
+        message_id=message_id,
+        date=NOW,
+        chat=CHAT,
+        rich_message=RichMessage(blocks=[RichBlockParagraph(text="row")]),
+    )
+
+
+def old_rich_message(message_id: int = 5) -> OldMessage:
+    return OldMessage(
+        chat=CHAT,
+        message_id=message_id,
+        media_id=None,
+        media_uniq_id=None,
+        content_type=ContentType.RICH_MESSAGE,
+    )
+
+
+def frame(
+    text: str = "<b>Меню</b>",
+    reply_markup: MarkupVariant | None = None,
+    parse_mode: str | None = ParseMode.HTML,
+) -> NewMessage:
+    return NewMessage(chat=CHAT, text=text, reply_markup=reply_markup, parse_mode=parse_mode)
+
+
+def cell_text(cell: RichBlockTableCell) -> str:
+    text: RichTextUnion = cell.text
+    while not isinstance(text, str):
+        text = text.text
+    return text
+
+
+def top_author(user_dto: UserDTO) -> TopAuthor:
+    return TopAuthor(
+        author=user_dto,
+        stats=UserStats(total=1, accepted=1, declined=0),
+    )
+
+
+@pytest.fixture
+def bot() -> MagicMock:
+    bot = MagicMock(spec=Bot)
+    bot.send_rich_message = AsyncMock(return_value=rich_message())
+    bot.edit_message_text = AsyncMock(return_value=rich_message())
+    bot.send_message = AsyncMock(return_value=text_message())
+    bot.send_photo = AsyncMock(return_value=text_message())
+    bot.delete_message = AsyncMock(return_value=True)
+    return bot
+
+
+def test_html_to_blocks_keeps_inline_formatting() -> None:
+    blocks = html_to_blocks(
+        '🏆 <b>Топ</b>\n<i>Подзаголовок</i>\n<a href="https://t.me/post">пост</a> '
+        "<code>abc</code> &lt;штука&gt;",
+    )
+
+    text = blocks[0].text
+    assert [part.type.value for part in text if not isinstance(part, str)] == [
+        "bold",
+        "italic",
+        "url",
+        "code",
+    ]
+    assert "<штука>" in "".join(part for part in text if isinstance(part, str))
+
+
+def test_html_to_blocks_drops_malformed_html() -> None:
+    assert html_to_blocks("<b>без закрытия") == []
+    assert html_to_blocks("<b>жирный<i>курсив</b></i>") == []
+
+
+def test_html_to_blocks_keeps_text_of_unknown_tags() -> None:
+    blocks = html_to_blocks("<blockquote>цитата</blockquote> <span>текст</span>")
+
+    assert blocks[0].text == "цитата текст"
+
+
+def test_leaderboard_content_renders_table_block() -> None:
+    content = build_top_authors_content(LEADERBOARD_DATA)
+
+    assert [block.type.value for block in content.blocks] == [
+        "heading",
+        "paragraph",
+        "divider",
+        "table",
+    ]
+
+    winner = content.blocks[-1].cells[0][1].text
+    assert winner.type.value == "marked"
+    assert winner.text.type.value == "bold"
+    assert cell_text(content.blocks[-1].cells[0][1]) == "Иван"
+    assert cell_text(content.blocks[-1].cells[1][1]) == "Пётр"
+
+
+def test_leaderboard_content_without_rows_has_no_table() -> None:
+    content = build_top_authors_content({**LEADERBOARD_DATA, "rows": []})
+
+    assert [block.type.value for block in content.blocks] == ["paragraph"]
+    assert content.blocks[0].text == "пусто"
+
+
+def test_button_blocks_keep_dialog_rows() -> None:
+    keyboard = InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(text="Топ", callback_data="top", style="primary"),
+                InlineKeyboardButton(text="Назад", callback_data="back"),
+            ],
+            [InlineKeyboardButton(text="Сайт", url="https://t.me")],
+            [
+                InlineKeyboardButton(text="Скопировать", copy_text=CopyTextButton(text="номер")),
+                InlineKeyboardButton(text="WebApp", web_app=WebAppInfo(url="https://x")),
+            ],
+            [InlineKeyboardButton(text="Игра", callback_game=CallbackGame())],
+        ],
+    )
+
+    blocks = build_button_blocks(keyboard)
+
+    assert [len(block.buttons) for block in blocks] == [2, 1, 2]
+    assert blocks[0].buttons[0].style == "primary"
+    assert blocks[1].buttons[0].url == "https://t.me"
+    assert blocks[2].buttons[0].copy_text.text == "номер"
+    assert blocks[2].buttons[1].web_app.url == "https://x"
+
+
+async def test_send_converts_window_html_into_rich_blocks(bot: MagicMock) -> None:
+    await RichMessageManager().send_message(bot, frame("<b>Меню</b>", KEYBOARD))
+
+    send_kwargs = bot.send_rich_message.await_args.kwargs
+    assert [block.type.value for block in send_kwargs["rich_message"].blocks] == [
+        "paragraph",
+        "buttons",
+    ]
+    assert send_kwargs["reply_markup"] is None
+    assert send_kwargs["disable_notification"] is True
+
+
+async def test_manager_can_enable_notifications(bot: MagicMock) -> None:
+    await RichMessageManager(disable_notification=False).send_message(bot, frame())
+
+    assert bot.send_rich_message.await_args.kwargs["disable_notification"] is False
+
+
+async def test_send_forwards_explicit_rich_frame_as_is(bot: MagicMock) -> None:
+    content = build_top_authors_content(LEADERBOARD_DATA)
+    new_message = RichNewMessage(
+        chat=CHAT,
+        text="",
+        reply_markup=REPLY_KEYBOARD,
+        rich_message=content,
+        show_mode=ShowMode.SEND,
+    )
+
+    await RichMessageManager().send_message(bot, new_message)
+
+    send_kwargs = bot.send_rich_message.await_args.kwargs
+    assert send_kwargs["rich_message"] is content
+    assert send_kwargs["reply_markup"] is REPLY_KEYBOARD
+
+
+async def test_send_keeps_non_inline_reply_markup(bot: MagicMock) -> None:
+    await RichMessageManager().send_message(bot, frame("<b>Меню</b>", REPLY_KEYBOARD))
+
+    assert bot.send_rich_message.await_args.kwargs["reply_markup"] is REPLY_KEYBOARD
+
+
+async def test_send_errors_are_not_swallowed(bot: MagicMock) -> None:
+    bot.send_rich_message.side_effect = TelegramBadRequest(
+        method=MagicMock(), message="unsupported"
+    )
+
+    with pytest.raises(TelegramBadRequest):
+        await RichMessageManager().send_message(bot, frame("<b>Меню</b>", KEYBOARD))
+
+    bot.send_message.assert_not_called()
+
+
+async def test_edit_renders_window_as_rich_in_place(bot: MagicMock) -> None:
+    await RichMessageManager().show_message(
+        bot, frame("<b>Меню</b>", KEYBOARD), old_rich_message()
+    )
+
+    edit_kwargs = bot.edit_message_text.await_args.kwargs
+    assert edit_kwargs["message_id"] == 5
+    assert [block.type.value for block in edit_kwargs["rich_message"].blocks] == [
+        "paragraph",
+        "buttons",
+    ]
+    assert edit_kwargs["reply_markup"] is None
+    bot.delete_message.assert_not_called()
+
+
+async def test_edit_falls_back_to_replacing_the_message(bot: MagicMock) -> None:
+    bot.edit_message_text.side_effect = BROKEN_RICH_EDIT
+
+    result = await RichMessageManager().show_message(bot, frame(), old_rich_message())
+
+    bot.delete_message.assert_awaited_once()
+    bot.send_rich_message.assert_awaited_once()
+    assert result.message_id == 9
+
+
+@pytest.mark.parametrize(
+    ("text", "parse_mode"),
+    [
+        ("*Меню*", ParseMode.MARKDOWN),
+        ("просто текст", None),
+    ],
+)
+async def test_non_html_frames_stay_plain(
+    bot: MagicMock, text: str, parse_mode: str | None
+) -> None:
+    await RichMessageManager().send_message(bot, frame(text, parse_mode=parse_mode))
+
+    bot.send_rich_message.assert_not_called()
+    assert bot.send_message.await_args.kwargs["text"] == text
+
+
+async def test_media_frames_stay_plain(bot: MagicMock) -> None:
+    await RichMessageManager().send_message(
+        bot,
+        NewMessage(
+            chat=CHAT,
+            text="<b>Подпись</b>",
+            media=MediaAttachment(type=ContentType.PHOTO, url="https://example.com/photo.jpg"),
+            parse_mode=ParseMode.HTML,
+        ),
+    )
+
+    bot.send_rich_message.assert_not_called()
+    bot.send_photo.assert_awaited_once()
+
+
+async def test_rich_text_cannot_render_as_plain_text() -> None:
+    widget = RichText(build_top_authors_content)
+
+    with pytest.raises(TypeError, match="RichText requires RichWindow"):
+        await widget.render_text({}, MagicMock())
+
+
+async def test_rich_window_renders_structured_table() -> None:
+    router = Router()
+    message_manager = RecordingMessageManager()
+
+    @router.message(F.text == "/start")
+    async def start(message: Message, dialog_manager: DialogManager) -> None:
+        await dialog_manager.start(MenuStates.main)
+
+    menu_window = Window(
+        Const("Меню"),
+        SwitchTo(Const("Топ"), id="top", state=MenuStates.top),
+        state=MenuStates.main,
+    )
+    top_window = RichWindow(
+        RichText(build_top_authors_content),
+        SwitchTo(Const("Назад"), id="back", state=MenuStates.main),
+        rich_buttons=True,
+        state=MenuStates.top,
+        getter=dict(LEADERBOARD_DATA),
+    )
+    dp = Dispatcher()
+    dp.include_router(router)
+    dp.include_router(Dialog(menu_window, top_window))
+    setup_dialogs(dp, message_manager=message_manager)
+
+    client = BotClient(dp)
+    await client.send("/start")
+    await client.click(message_manager.last_message(), InlineButtonTextLocator("Топ"))
+
+    top_message = message_manager.new_messages[-1]
+
+    assert isinstance(top_message, RichNewMessage)
+    assert top_message.reply_markup is None
+    assert [block.type.value for block in top_message.rich_message.blocks] == [
+        "heading",
+        "paragraph",
+        "divider",
+        "table",
+        "buttons",
+    ]
+    table, buttons = top_message.rich_message.blocks[3], top_message.rich_message.blocks[-1]
+    assert cell_text(table.cells[0][1]) == "Иван"
+    assert buttons.buttons[0].text == "Назад"
+
+
+async def test_getter_returns_localized_rows_for_rich_window(
+    mock_translator: MagicMock,
+    user_dto_factory: Callable[..., UserDTO],
+) -> None:
+    mock_translator.translate.side_effect = {
+        "top_authors_rich_title": "🏆 Топ авторов",
+        "top_authors_rich_subtitle": "По принятым постам",
+        "top_authors_empty": "пусто",
+    }.get
+    suggestion_service = AsyncMock()
+    suggestion_service.get_top_authors.return_value = [
+        top_author(user_dto_factory(name=name)) for name in ("Иван", "Пётр", "Анна", "Олег")
+    ]
+
+    data = await GET_TOP_AUTHORS(
+        MagicMock(),
+        suggestion_service=suggestion_service,
+        translator=mock_translator,
+    )
+
+    assert data["title"] == "🏆 Топ авторов"
+    assert data["subtitle"] == "По принятым постам"
+    assert data["rows"] == [
+        LeaderboardRow("🥇", "Иван"),
+        LeaderboardRow("🥈", "Пётр"),
+        LeaderboardRow("🥉", "Анна"),
+        LeaderboardRow("4.", "Олег"),
+    ]
