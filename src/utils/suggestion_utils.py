@@ -2,9 +2,12 @@ from typing import Any, cast
 
 from aiogram.utils.media_group import MediaGroupBuilder
 
+from core.consts import POST_AUTHOR_LIMIT
 from core.html import quote
 from core.i18n_translator import Translator
 from database.dto import SuggestionFullDTO, UserBotDTO
+from utils.post_emoji import sanitize_post_emoji
+from utils.text_limits import truncate_utf16
 
 
 class SuggestionUtils:
@@ -27,11 +30,9 @@ class SuggestionUtils:
         return self._translator.translate(i18n_key)
 
     def _get_author_plus_origin(self, dto: SuggestionFullDTO):
-        author = dto.author
-        is_anon = dto.anonymous
-        author_name = "Anonymous" if is_anon else quote(author.name)
+        author_name = "Anonymous" if dto.anonymous else dto.author.name
 
-        i18n_kwargs = dict(author_name=author_name, forwarded_from=quote(dto.forwarded_from))
+        i18n_kwargs = dict(author_name=author_name, forwarded_from=dto.forwarded_from)
         return self._translator.i18n_text(i18n_key="author_plus_origin", i18n_kwargs=i18n_kwargs)
 
     def get_input_media(self, dto: SuggestionFullDTO, i18n_key: str, i18n_kwargs: dict):
@@ -44,15 +45,16 @@ class SuggestionUtils:
     def get_i18n_kwargs(self, dto: SuggestionFullDTO):
         verdict = self._get_verdict(dto)
 
-        author_string = "Anonymous" if dto.anonymous else quote(dto.author.name)
+        author_string = "Anonymous" if dto.anonymous else dto.author.name
         if dto.forwarded_from:
             author_string = self._get_author_plus_origin(dto)
 
         i18n_kwargs = dto.to_i18n_kwargs()
         i18n_kwargs.update(
-            author_string=author_string,
+            author_string=quote(truncate_utf16(author_string, POST_AUTHOR_LIMIT)),
             verdict=verdict,
             bot_url=self._userbot_dto.bot_url,
+            emoji=sanitize_post_emoji(self._userbot_dto.post_emoji),
         )
 
         return i18n_kwargs

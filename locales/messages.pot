@@ -377,6 +377,27 @@ msgstr ""
 msgid "userbot_update_channel"
 msgstr ""
 
+msgid "userbot_update_emoji_btn"
+msgstr ""
+
+msgid "userbot_update_emoji"
+msgstr ""
+
+msgid "userbot_reset_emoji_btn"
+msgstr ""
+
+msgid "userbot_emoji_updated"
+msgstr ""
+
+msgid "userbot_emoji_reset"
+msgstr ""
+
+msgid "userbot_emoji_invalid"
+msgstr ""
+
+msgid "userbot_emoji_premium_ignored"
+msgstr ""
+
 msgid "userbot_token_updated"
 msgstr ""
 

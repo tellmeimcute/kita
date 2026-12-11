@@ -208,7 +208,7 @@ msgid "channel_post_message"
 msgstr ""
 "{caption}\n"
 "\n"
-"💬 <code><b>{author_string}</b></code>"
+"{emoji} <code><b>{author_string}</b></code>"
 
 msgid "notify_author_suggestion_posted"
 msgstr "🎉 <b>Твоя <a href=\"{post_url}\">предложка</a> опубликована в канал!</b>"
@@ -475,6 +475,31 @@ msgstr "<b>Отправьте новый токен.</b>"
 msgid "userbot_update_channel"
 msgstr "<b>Отправьте @username или ID нового канала.</b>"
 
+msgid "userbot_update_emoji_btn"
+msgstr "💬 Изменить подпись"
+
+msgid "userbot_update_emoji"
+msgstr ""
+"<b>Отправьте подпись, которая будет стоять рядом с автором в постах.</b>\n"
+"Подойдёт эмоджи или короткий текст. По умолчанию: {emoji}"
+
+msgid "userbot_reset_emoji_btn"
+msgstr "♻️ Сбросить к {emoji}"
+
+msgid "userbot_emoji_updated"
+msgstr "🟢 <b>Подпись обновлена:</b> {emoji}"
+
+msgid "userbot_emoji_reset"
+msgstr "🟢 <b>Подпись сброшена:</b> {emoji}"
+
+msgid "userbot_emoji_invalid"
+msgstr "❌ <b>Не понял подпись. Пришлите эмоджи или короткий текст.</b>"
+
+msgid "userbot_emoji_premium_ignored"
+msgstr ""
+"⚠️ <b>Premium-эмоджи в постах каналов от ботов Telegram не отображает.</b>\n"
+"Сохранил подпись с обычным эмоджи: {emoji}"
+
 msgid "userbot_token_updated"
 msgstr "🟢 <b>Токен успешно обновлен</b>"
 
@@ -500,6 +525,7 @@ msgstr ""
 "<b>Доступ:</b> {ub_ban}\n"
 "\n"
 "<b>Канал:</b> {ub_channel}\n"
+"<b>Подпись:</b> {ub_emoji}\n"
 
 msgid "userbot_status_active"
 msgstr "🟢 Включён"

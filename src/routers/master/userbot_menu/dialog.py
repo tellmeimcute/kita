@@ -9,13 +9,15 @@ from ui.state_groups import RegistrarMenuSG, UserBotSelectSG
 from ui.widgets.i18n_text import I18nFormat, I18nText
 from ui.widgets.navigation import back_button
 
-from .getters import get_selected_userbot, owned_userbots
+from .getters import default_emoji, get_selected_userbot, owned_userbots
 from .handlers import (
     on_bot_selected,
     userbot_demote_admins,
+    userbot_reset_emoji,
     userbot_set_active,
     userbot_set_inactive,
     userbot_update_channel,
+    userbot_update_emoji,
     userbot_update_token,
 )
 
@@ -76,6 +78,11 @@ userbot_moderation_window = Window(
         ),
     ),
     SwitchTo(
+        I18nText("userbot_update_emoji_btn"),
+        id="userbot_update_emoji",
+        state=UserBotSelectSG.update_emoji,
+    ),
+    SwitchTo(
         I18nText("userbot_demote_all_admins_btn"),
         id="userbot_demote_all_admins",
         state=UserBotSelectSG.confirm_demote,
@@ -126,11 +133,31 @@ update_channel_window = Window(
 )
 
 
+update_emoji_window = Window(
+    I18nText("userbot_update_emoji"),
+    Format("{error}", when="error"),
+    MessageInput(userbot_update_emoji),  # type: ignore
+    Button(
+        I18nText("userbot_reset_emoji_btn"),
+        id="userbot_reset_emoji",
+        on_click=userbot_reset_emoji,  # type: ignore
+    ),
+    back_button(
+        UserBotSelectSG.moderation,
+        id="back_to_userbot",
+        show_mode=ShowMode.AUTO,
+    ),
+    state=UserBotSelectSG.update_emoji,
+    getter=[get_error_text, default_emoji],
+)
+
+
 dialog = Dialog(
     userbot_main_window,
     userbot_moderation_window,
     confirm_demote_window,
     update_token_window,
     update_channel_window,
+    update_emoji_window,
     name="userbot_menu_dialog",
 )

@@ -16,6 +16,7 @@ from .userbot import (
     UserBotRegisterUseCase,
     UserbotSelectUseCase,
     UserbotUpdateChannelUseCase,
+    UserbotUpdateEmojiUseCase,
     UserbotUpdateTokenUseCase,
 )
 
@@ -37,5 +38,6 @@ __all__ = (
     "UserbotDemoteAdminsUseCase",
     "UserbotSelectUseCase",
     "UserbotUpdateChannelUseCase",
+    "UserbotUpdateEmojiUseCase",
     "UserbotUpdateTokenUseCase",
 )

@@ -14,6 +14,7 @@ class UserBotDTO(TrackableDto):
 
     channel_id: int | None = None
     channel_name: str | None = None
+    post_emoji: str | None = None
 
     active: bool
     banned: bool

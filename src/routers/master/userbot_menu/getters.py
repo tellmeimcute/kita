@@ -4,14 +4,20 @@ from aiogram_dialog import DialogManager
 from dishka import FromDishka
 from dishka.integrations.aiogram_dialog import inject
 
+from core.consts import DEFAULT_POST_EMOJI
 from core.html import quote
 from core.i18n_translator import Translator
 from database.dto import UserBotDTO, UserDTO
 from interfaces import UnitOfWorkProtocol, UserBotServiceProtocol
+from utils.post_emoji import sanitize_post_emoji
 
 STATUS_BANNED_EMOJI = "🚫"
 STATUS_INACTIVE_EMOJI = "🔴"
 STATUS_ACTIVE_EMOJI = "🟢"
+
+
+async def default_emoji(**kwargs) -> dict:
+    return {"emoji": DEFAULT_POST_EMOJI}
 
 
 @dataclass(frozen=True)
@@ -39,6 +45,7 @@ def empty_selected(translator: Translator) -> dict:
         "ub_username": "",
         "ub_bot_id": "",
         "ub_channel": translator.translate("userbot_no_channel"),
+        "ub_emoji": DEFAULT_POST_EMOJI,
         "ub_status": "",
         "ub_ban": "",
     }
@@ -100,6 +107,7 @@ async def get_selected_userbot(
         "ub_username": quote(userbot.username),
         "ub_bot_id": userbot.bot_id,
         "ub_channel": channel,
+        "ub_emoji": quote(sanitize_post_emoji(userbot.post_emoji)),
         "ub_status": status,
         "ub_ban": ban,
     }

@@ -59,3 +59,4 @@ class UserBotSelectSG(StatesGroup):
 
     update_token = State()
     update_channel = State()
+    update_emoji = State()

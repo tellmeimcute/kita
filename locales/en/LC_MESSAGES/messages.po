@@ -204,7 +204,7 @@ msgid "channel_post_message"
 msgstr ""
 "{caption}\n"
 "\n"
-"💬 <code><b>{author_string}</b></code>"
+"{emoji} <code><b>{author_string}</b></code>"
 
 msgid "notify_author_suggestion_posted"
 msgstr "🎉 <b>Your <a href=\"{post_url}\">suggestion</a> posted!</b>"
@@ -474,6 +474,31 @@ msgstr "<b>Send the new token.</b>"
 msgid "userbot_update_channel"
 msgstr "<b>Send new channel @username or ID.</b>"
 
+msgid "userbot_update_emoji_btn"
+msgstr "💬 Update signature"
+
+msgid "userbot_update_emoji"
+msgstr ""
+"<b>Send the signature to show next to the author in posts.</b>\n"
+"An emoji or a short text works. Default: {emoji}"
+
+msgid "userbot_reset_emoji_btn"
+msgstr "♻️ Reset to {emoji}"
+
+msgid "userbot_emoji_updated"
+msgstr "🟢 <b>Signature updated:</b> {emoji}"
+
+msgid "userbot_emoji_reset"
+msgstr "🟢 <b>Signature reset:</b> {emoji}"
+
+msgid "userbot_emoji_invalid"
+msgstr "❌ <b>Unrecognized signature. Send an emoji or a short text.</b>"
+
+msgid "userbot_emoji_premium_ignored"
+msgstr ""
+"⚠️ <b>Telegram doesn't render premium emoji in channel posts from bots.</b>\n"
+"Kept the signature with the regular emoji: {emoji}"
+
 msgid "userbot_token_updated"
 msgstr "<b>Token updated.</b>"
 
@@ -499,6 +524,7 @@ msgstr ""
 "<b>Access:</b> {ub_ban}\n"
 "\n"
 "<b>Channel:</b> {ub_channel}\n"
+"<b>Signature:</b> {ub_emoji}\n"
 
 msgid "userbot_status_active"
 msgstr "🟢 Active"

@@ -6,6 +6,7 @@ from dishka import FromDishka
 from dishka.integrations.aiogram_dialog import inject
 from loguru import logger
 
+from core.consts import DEFAULT_POST_EMOJI
 from core.exceptions import UserbotBanned, UserbotError, UserbotNotFoundError
 from core.i18n_translator import Translator
 from database.dto import UserDTO
@@ -17,8 +18,10 @@ from usecases import (
     UserbotDemoteAdminsUseCase,
     UserbotSelectUseCase,
     UserbotUpdateChannelUseCase,
+    UserbotUpdateEmojiUseCase,
     UserbotUpdateTokenUseCase,
 )
+from utils.post_emoji import has_custom_emoji, sanitize_post_emoji
 
 
 @inject
@@ -129,6 +132,68 @@ async def userbot_update_channel(
         return None
 
     await notifier.send_text(user_dto, "userbot_channel_updated")
+
+    await manager.switch_to(UserBotSelectSG.moderation)
+
+
+@inject
+async def userbot_update_emoji(
+    message: Message,
+    message_input: MessageInput,
+    manager: DialogManager,
+    update_emoji: FromDishka[UserbotUpdateEmojiUseCase],
+    notifier: FromDishka[MessageNotifierProtocol],
+):
+    try:
+        await message.delete()
+    except Exception:
+        logger.exception("Signature message delete failed")
+
+    user_dto: UserDTO = manager.middleware_data["user_dto"]
+    bot_id = manager.dialog_data["selected_bot_id"]
+
+    raw_emoji = message.text
+    if not raw_emoji or not raw_emoji.strip() or raw_emoji.startswith("/"):
+        manager.dialog_data["something_wrong"] = "userbot_emoji_invalid"
+        return None
+
+    try:
+        userbot = await update_emoji.execute(user_dto, int(bot_id), raw_emoji)
+    except (UserbotNotFoundError, UserbotBanned) as e:
+        return await notifier.send_text(user_dto, e.error_key)
+    except UserbotError as e:
+        manager.dialog_data["something_wrong"] = e.error_key
+        return None
+
+    emoji = sanitize_post_emoji(userbot.post_emoji)
+    if has_custom_emoji(message):
+        await notifier.send_text(user_dto, "userbot_emoji_premium_ignored", {"emoji": emoji})
+    else:
+        await notifier.send_text(user_dto, "userbot_emoji_updated", {"emoji": emoji})
+
+    await manager.switch_to(UserBotSelectSG.moderation)
+
+
+@inject
+async def userbot_reset_emoji(
+    callback: CallbackQuery,
+    widget: Button,
+    manager: DialogManager,
+    update_emoji: FromDishka[UserbotUpdateEmojiUseCase],
+    notifier: FromDishka[MessageNotifierProtocol],
+    tl: FromDishka[Translator],
+):
+    user_dto: UserDTO = manager.middleware_data["user_dto"]
+    bot_id = manager.dialog_data["selected_bot_id"]
+
+    try:
+        await update_emoji.execute(user_dto, int(bot_id), None)
+    except (UserbotNotFoundError, UserbotBanned) as e:
+        return await notifier.send_text(user_dto, e.error_key)
+    except UserbotError as e:
+        return await callback.answer(tl.translate(e.error_key))
+
+    await notifier.send_text(user_dto, "userbot_emoji_reset", {"emoji": DEFAULT_POST_EMOJI})
 
     await manager.switch_to(UserBotSelectSG.moderation)
 

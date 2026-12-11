@@ -13,6 +13,10 @@ class ChannelNotFoundError(UserbotError):
     error_key = "reg_bot_channel_id_error"
 
 
+class InvalidPostEmojiError(UserbotError):
+    error_key = "userbot_emoji_invalid"
+
+
 class NotAChannelError(UserbotError):
     error_key = "reg_bot_not_a_channel_error"
 

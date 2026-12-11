@@ -17,6 +17,7 @@ from usecases import (
     UserBotRegisterUseCase,
     UserbotSelectUseCase,
     UserbotUpdateChannelUseCase,
+    UserbotUpdateEmojiUseCase,
     UserbotUpdateTokenUseCase,
     UserRegisterOrUpdateUseCase,
 )
@@ -42,4 +43,5 @@ class UseCaseProvider(Provider):
     ub_deactivate = provide(UserbotDeactivateUseCase)
     ub_update_token = provide(UserbotUpdateTokenUseCase)
     ub_update_channel = provide(UserbotUpdateChannelUseCase)
+    ub_update_emoji = provide(UserbotUpdateEmojiUseCase)
     ub_demote_admins = provide(UserbotDemoteAdminsUseCase)

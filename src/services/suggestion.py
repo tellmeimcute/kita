@@ -11,6 +11,7 @@ from database.dto import SuggestionBaseDTO, SuggestionFullDTO, TopAuthor, UserDT
 from database.enums import SuggestionStatus
 from interfaces import BotContextProtocol, SuggestionRepositoryProtocol
 from utils.message_parser import MessageParser
+from utils.text_limits import utf16_length
 
 from .base import BaseService
 
@@ -86,9 +87,9 @@ class SuggestionService(BaseService):
 
         if not caption and not media_info:
             raise UnsupportedPayload
-        if caption and media_info and len(caption) > SUGGESTION_CAPTION_LIMIT:
+        if caption and media_info and utf16_length(caption) > SUGGESTION_CAPTION_LIMIT:
             raise UnsupportedPayload
-        if caption and not media_info and len(caption) > SUGGESTION_TEXT_LIMIT:
+        if caption and not media_info and utf16_length(caption) > SUGGESTION_TEXT_LIMIT:
             raise UnsupportedPayload
 
         return await self.repo.create(
