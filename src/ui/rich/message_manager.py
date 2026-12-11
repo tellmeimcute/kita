@@ -1,0 +1,99 @@
+from typing import TypeGuard
+
+from aiogram import Bot
+from aiogram.enums import ParseMode
+from aiogram.exceptions import TelegramBadRequest
+from aiogram.types import UNSET_PARSE_MODE, InputRichMessage, Message
+from aiogram_dialog.api.entities import MarkupVariant, NewMessage, OldMessage
+from aiogram_dialog.manager.message_manager import MessageManager
+from loguru import logger
+
+from .buttons import build_button_blocks
+from .entities import RichNewMessage
+from .html_blocks import html_to_blocks
+
+_HTML_PARSE_MODES = (UNSET_PARSE_MODE, ParseMode.HTML)
+
+
+class RichMessageManager(MessageManager):
+    def __init__(self, disable_notification: bool = True) -> None:
+        self.disable_notification = disable_notification
+
+    async def send_message(self, bot: Bot, new_message: NewMessage) -> Message:
+        rich = self._resolve_rich(new_message)
+        if rich is not None:
+            message, reply_markup = rich
+            return await bot.send_rich_message(
+                chat_id=new_message.chat.id,
+                rich_message=message,
+                message_thread_id=new_message.thread_id,
+                business_connection_id=new_message.business_connection_id,
+                reply_markup=reply_markup,
+                protect_content=new_message.protect_content,
+                disable_notification=self.disable_notification,
+            )
+        return await super().send_message(bot, new_message)
+
+    async def edit_text(
+        self,
+        bot: Bot,
+        new_message: NewMessage,
+        old_message: OldMessage,
+    ) -> Message:
+        rich = self._resolve_rich(new_message)
+        if rich is not None:
+            message, reply_markup = rich
+            call_kwargs = {"rich_message": message, "reply_markup": reply_markup}
+        else:
+            call_kwargs = {
+                "text": new_message.text,
+                "parse_mode": new_message.parse_mode,
+                "link_preview_options": new_message.link_preview_options,
+                "reply_markup": new_message.reply_markup,
+            }
+
+        try:
+            return await bot.edit_message_text(
+                message_id=old_message.message_id,
+                chat_id=old_message.chat.id,
+                business_connection_id=new_message.business_connection_id,
+                **call_kwargs,
+            )
+        except TelegramBadRequest as err:
+            if "message is not modified" in err.message:
+                raise
+            logger.warning("Message edit failed ({}), replacing the message", err)
+            await self.remove_message_safe(bot, old_message, new_message)
+            return await self.send_message(bot, new_message)
+
+    def _resolve_rich(
+        self,
+        new_message: NewMessage,
+    ) -> tuple[InputRichMessage, MarkupVariant | None] | None:
+        if new_message.media is not None:
+            return None
+
+        if self._is_rich(new_message):
+            return new_message.rich_message, new_message.reply_markup
+
+        if not new_message.text:
+            return None
+        if new_message.parse_mode not in _HTML_PARSE_MODES:
+            return None
+
+        blocks = html_to_blocks(new_message.text)
+        button_blocks = build_button_blocks(new_message.reply_markup)
+        if button_blocks:
+            blocks = [*blocks, *button_blocks]
+
+        if not blocks:
+            return None
+        return InputRichMessage(blocks=blocks), None if button_blocks else new_message.reply_markup
+
+    @staticmethod
+    def _is_rich(new_message: NewMessage) -> TypeGuard[RichNewMessage]:
+        return (
+            isinstance(new_message, RichNewMessage)
+            and new_message.rich_message is not None
+            and new_message.media is None
+        )
