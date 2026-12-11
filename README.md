@@ -160,6 +160,14 @@ uv run pytest tests/ -v
 
 ## 🛠 Разработка
 
+### Pre-commit
+Перед коммитом автоматически запускаются `ruff check`, `ruff format` и `ty check`:
+
+```sh
+uv sync --frozen --group dev
+uv run pre-commit install
+```
+
 ### Перевод | i18n
 Переводы редактируются в `.po` файлах в папке `locales/`. После внесения изменений их необходимо скомпилировать.
 

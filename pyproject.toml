@@ -25,9 +25,11 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "pre-commit>=4.7.0",
     "pytest>=9.0.3",
     "pytest-asyncio>=1.4.0",
     "pytest-cov>=7.1.0",
+    "ruff>=0.17.7",
     "testcontainers[postgres]>=4.15.0",
     "ty>=1.4.0",
 ]
