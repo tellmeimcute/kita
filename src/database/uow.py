@@ -4,16 +4,7 @@ from loguru import logger
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from database.redis import CacheJournal
-from interfaces import (
-    BotContextProtocol,
-    BroadcastRecipientRepositoryProtocol,
-    BroadcastRepositoryProtocol,
-    EventBusProtocol,
-    MediaRepositoryProtocol,
-    SuggestionRepositoryProtocol,
-    UserProfileRepositoryProtocol,
-    UserRepositoryProtocol,
-)
+from interfaces import BotContextProtocol, EventBusProtocol
 
 
 class UnitOfWork:
@@ -23,12 +14,6 @@ class UnitOfWork:
         "_journal",
         "_events",
         "_in_transaction",
-        "users",
-        "profiles",
-        "suggestions",
-        "medias",
-        "broadcasts",
-        "broadcast_recipients",
     )
 
     def __init__(
@@ -37,25 +22,12 @@ class UnitOfWork:
         bot_context: BotContextProtocol,
         journal: CacheJournal,
         events: EventBusProtocol,
-        user_repo: UserRepositoryProtocol,
-        user_profile_repo: UserProfileRepositoryProtocol,
-        suggestion_repo: SuggestionRepositoryProtocol,
-        media_repo: MediaRepositoryProtocol,
-        broadcast_repo: BroadcastRepositoryProtocol,
-        broadcast_recipient_repo: BroadcastRecipientRepositoryProtocol,
     ):
         self._session = session
         self._bot_context = bot_context
         self._journal = journal
         self._events = events
         self._in_transaction = False
-
-        self.users = user_repo
-        self.profiles = user_profile_repo
-        self.suggestions = suggestion_repo
-        self.medias = media_repo
-        self.broadcasts = broadcast_repo
-        self.broadcast_recipients = broadcast_recipient_repo
 
     @asynccontextmanager
     async def transaction(self):
