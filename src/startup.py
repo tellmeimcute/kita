@@ -27,6 +27,7 @@ from routers.system import get_error_router
 from routers.user import menu_dialog as user_menu_dialog
 from routers.user import menu_router as user_menu_router
 from routers.user import suggestion_dialog as user_suggestion_dialog
+from ui.rich import RichMessageManager
 
 
 async def register_middlewares(container: AsyncContainer, dp: Dispatcher):
@@ -63,7 +64,7 @@ async def register_routers(container: AsyncContainer, dp: Dispatcher):
     admin_middleware = await container.get(AdminMiddleware)
     admin_middleware.setup(admin_routers)
 
-    setup_dialogs(dp)
+    setup_dialogs(dp, message_manager=RichMessageManager())
     dp.include_routers(
         get_error_router(),
         user_routers,
@@ -93,7 +94,7 @@ async def setup_registrar_dp(container: AsyncContainer, dp: Dispatcher):
     i18n_middleware.setup(dp)
     rate_limit_middleware.setup(dp)
 
-    setup_dialogs(dp)
+    setup_dialogs(dp, message_manager=RichMessageManager())
 
     userbot_limit.setup(userbot_menu_dialog)
 
