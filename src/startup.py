@@ -1,4 +1,5 @@
 from aiogram import Dispatcher, Router
+from aiogram.fsm.storage.memory import DisabledEventIsolation
 from aiogram_dialog import setup_dialogs
 from dishka import AsyncContainer
 from loguru import logger
@@ -28,6 +29,15 @@ from routers.user import menu_dialog as user_menu_dialog
 from routers.user import menu_router as user_menu_router
 from routers.user import suggestion_dialog as user_suggestion_dialog
 from ui.rich import RichMessageManager
+
+
+def register_dialogs(dp: Dispatcher) -> None:
+    isolation = dp.fsm.events_isolation
+    setup_dialogs(
+        dp,
+        message_manager=RichMessageManager(),
+        events_isolation=None if isinstance(isolation, DisabledEventIsolation) else isolation,
+    )
 
 
 async def register_middlewares(container: AsyncContainer, dp: Dispatcher):
@@ -64,7 +74,7 @@ async def register_routers(container: AsyncContainer, dp: Dispatcher):
     admin_middleware = await container.get(AdminMiddleware)
     admin_middleware.setup(admin_routers)
 
-    setup_dialogs(dp, message_manager=RichMessageManager())
+    register_dialogs(dp)
     dp.include_routers(
         get_error_router(),
         user_routers,
@@ -94,7 +104,7 @@ async def setup_registrar_dp(container: AsyncContainer, dp: Dispatcher):
     i18n_middleware.setup(dp)
     rate_limit_middleware.setup(dp)
 
-    setup_dialogs(dp, message_manager=RichMessageManager())
+    register_dialogs(dp)
 
     userbot_limit.setup(userbot_menu_dialog)
 

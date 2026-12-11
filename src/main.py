@@ -1,7 +1,7 @@
 import orjson
 import uvicorn
 from aiogram import Dispatcher
-from aiogram.fsm.storage.base import DefaultKeyBuilder
+from aiogram.fsm.storage.base import BaseEventIsolation, DefaultKeyBuilder
 from aiogram.fsm.storage.redis import RedisStorage
 from dishka import AsyncContainer, make_async_container
 from dishka.integrations.aiogram import AiogramProvider
@@ -61,8 +61,15 @@ def get_storage(config: Config):
     )
 
 
-def get_dispatcher(storage: RedisStorage):
-    dp = Dispatcher(storage=storage, name="dispatcher")
+def get_dispatcher(
+    storage: RedisStorage,
+    events_isolation: BaseEventIsolation,
+) -> Dispatcher:
+    dp = Dispatcher(
+        storage=storage,
+        events_isolation=events_isolation,
+        name="dispatcher",
+    )
     logger.info("Initialized Dispatcher with {} Redis storage", id(storage))
     return dp
 
@@ -70,11 +77,12 @@ def get_dispatcher(storage: RedisStorage):
 def application() -> FastAPI:
     container = create_container()
     storage = get_storage(config)
+    events_isolation = storage.create_isolation()
 
-    registrar_dp = get_dispatcher(storage)
+    registrar_dp = get_dispatcher(storage, events_isolation)
     setup_dishka_aiogram(container, registrar_dp, auto_inject=True)
 
-    dp = get_dispatcher(storage)
+    dp = get_dispatcher(storage, events_isolation)
     setup_dishka_aiogram(container, dp, auto_inject=True)
 
     app = get_app(config, registrar_dp, dp)
