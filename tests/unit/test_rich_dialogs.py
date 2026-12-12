@@ -425,14 +425,14 @@ async def test_getter_returns_localized_rows_for_rich_window(
         "top_authors_rich_subtitle": "По принятым постам",
         "top_authors_empty": "пусто",
     }.get
-    suggestion_service = AsyncMock()
-    suggestion_service.get_top_authors.return_value = [
+    suggestion_repo = AsyncMock()
+    suggestion_repo.top_authors.return_value = [
         top_author(user_dto_factory(name=name)) for name in ("Иван", "Пётр", "Анна", "Олег")
     ]
 
     data = await GET_TOP_AUTHORS(
         MagicMock(),
-        suggestion_service=suggestion_service,
+        suggestion_repo=suggestion_repo,
         translator=mock_translator,
     )
 

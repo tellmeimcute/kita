@@ -45,7 +45,6 @@ from interfaces import (
     BotResolverProtocol,
     BotSessionProtocol,
     SuggestionRepositoryProtocol,
-    SuggestionServiceProtocol,
     UnitOfWorkProtocol,
     UserProfileRepositoryProtocol,
     UserRepositoryProtocol,
@@ -304,7 +303,7 @@ def aiogram_user(user_test_context: UserTestContext) -> AiogramUser:
 class SuggestionTestContext:
     uow: UnitOfWorkProtocol
     submit: SubmitSuggestionUseCase
-    suggestion_service: SuggestionServiceProtocol
+    suggestion_repo: SuggestionRepositoryProtocol
     author: UserDTO
     stats_redis: UserStatsRedis
     stats_key: str
@@ -333,7 +332,7 @@ async def suggestion_context(
     return SuggestionTestContext(
         uow=uow,
         submit=await request_container.get(SubmitSuggestionUseCase),
-        suggestion_service=await request_container.get(SuggestionServiceProtocol),
+        suggestion_repo=suggestion_repo,
         author=author,
         stats_redis=await request_container.get(UserStatsRedis),
         stats_key=suggestion_repo._get_user_stats_key(author.user_id),

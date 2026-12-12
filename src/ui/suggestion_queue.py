@@ -3,7 +3,7 @@ from collections.abc import Sequence
 from aiogram.fsm.context import FSMContext
 
 from database.dto import SuggestionFullDTO
-from interfaces import BotContextProtocol, SuggestionServiceProtocol, UnitOfWorkProtocol
+from interfaces import BotContextProtocol, SuggestionRepositoryProtocol, UnitOfWorkProtocol
 from interfaces.mixins import BotMixin
 
 
@@ -14,7 +14,7 @@ class SuggestionQueue(BotMixin):
     """
 
     __slots__ = (
-        "suggestion_service",
+        "suggestion_repo",
         "uow",
         "fsm",
     )
@@ -22,12 +22,12 @@ class SuggestionQueue(BotMixin):
     def __init__(
         self,
         bot_context: BotContextProtocol,
-        suggestion_service: SuggestionServiceProtocol,
+        suggestion_repo: SuggestionRepositoryProtocol,
         uow: UnitOfWorkProtocol,
         fsm_context: FSMContext,
     ):
         super().__init__(bot_context)
-        self.suggestion_service = suggestion_service
+        self.suggestion_repo = suggestion_repo
         self.uow = uow
         self.fsm = fsm_context
 
@@ -46,7 +46,7 @@ class SuggestionQueue(BotMixin):
         while True:
             if not queue:
                 async with self.uow.transaction():
-                    new_ids = await self.suggestion_service.get_active_ids()
+                    new_ids = await self.suggestion_repo.get_active_ids()
 
                 if not new_ids:
                     return None
@@ -57,7 +57,7 @@ class SuggestionQueue(BotMixin):
             await self.fsm.update_data({"suggestion_queue": queue})
 
             async with self.uow.transaction():
-                dto = await self.suggestion_service.get_active_by_id(suggestion_id)
+                dto = await self.suggestion_repo.get_active_by_id(suggestion_id)
 
             if dto is not None:
                 return dto

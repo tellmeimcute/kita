@@ -18,7 +18,6 @@ from .repository import (
 from .services import (
     BroadcastServiceProtocol,
     SuggestionQueueProtocol,
-    SuggestionServiceProtocol,
     SuggestionViewerProtocol,
     WebhookServiceProtocol,
 )
@@ -42,7 +41,6 @@ __all__ = (
     "UserBotStatsRepositoryProtocol",
     "UserProfileRepositoryProtocol",
     "UserRepositoryProtocol",
-    "SuggestionServiceProtocol",
     "SuggestionQueueProtocol",
     "SuggestionViewerProtocol",
     "UnitOfWorkProtocol",

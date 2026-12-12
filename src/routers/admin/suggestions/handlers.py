@@ -14,7 +14,7 @@ from database.enums import SuggestionStatus as status
 from interfaces import (
     MessageNotifierProtocol,
     SuggestionQueueProtocol,
-    SuggestionServiceProtocol,
+    SuggestionRepositoryProtocol,
     SuggestionViewerProtocol,
     UnitOfWorkProtocol,
 )
@@ -32,7 +32,7 @@ async def enter_suggestion_viewer(
     button: Button,
     manager: DialogManager,
     uow: FromDishka[UnitOfWorkProtocol],
-    suggestion_service: FromDishka[SuggestionServiceProtocol],
+    suggestion_repo: FromDishka[SuggestionRepositoryProtocol],
     suggestion_queue: FromDishka[SuggestionQueueProtocol],
     suggestion_viewer: FromDishka[SuggestionViewerProtocol],
     tl: FromDishka[Translator],
@@ -41,7 +41,7 @@ async def enter_suggestion_viewer(
     state: FSMContext = manager.middleware_data["state"]
 
     async with uow.transaction():
-        new_ids = await suggestion_service.get_active_ids()
+        new_ids = await suggestion_repo.get_active_ids()
 
     if not new_ids:
         return await callback.answer(tl.translate("suggestion_no_active"))

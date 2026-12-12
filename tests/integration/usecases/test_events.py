@@ -24,7 +24,6 @@ from events import (
 from interfaces import (
     EventBusProtocol,
     SuggestionRepositoryProtocol,
-    SuggestionServiceProtocol,
     UnitOfWorkProtocol,
 )
 from usecases import (
@@ -196,7 +195,7 @@ async def ban_user(
     return BanUserUseCase(
         uow=user_test_context.uow,
         user_profile_repo=user_test_context.profile_repo,
-        suggestion_service=await request_container.get(SuggestionServiceProtocol),
+        suggestion_repo=await request_container.get(SuggestionRepositoryProtocol),
         userbot=make_userbot_dto(owner_id=user_test_context.test_user_dto.user_id),
         events=await request_container.get(EventBusProtocol),
     )
@@ -258,9 +257,9 @@ async def test_ban_declines_the_pending_suggestions_and_publishes_the_ban(
     banned = await ban_user.execute(target.user_id, caller=admin)
 
     assert banned.role is UserRole.BANNED
-    suggestions = await request_container.get(SuggestionServiceProtocol)
-    assert (await suggestions.get(pending_id)).status is SuggestionStatus.DECLINED
-    assert (await suggestions.get(accepted_id)).status is SuggestionStatus.ACCEPTED
+    suggestions = await request_container.get(SuggestionRepositoryProtocol)
+    assert (await suggestions.get_by_id(pending_id)).status is SuggestionStatus.DECLINED
+    assert (await suggestions.get_by_id(accepted_id)).status is SuggestionStatus.ACCEPTED
 
     assert event_recorder.events == [
         SuggestionDeclined(bot_id=BOT_ID, suggestion_id=pending_id),

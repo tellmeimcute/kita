@@ -4,8 +4,9 @@ from dishka.integrations.aiogram_dialog import inject
 
 from core.html import quote
 from core.i18n_translator import Translator
+from core.schemas.objects import UserStats
 from database.dto import UserBotDTO, UserDTO, UserProfileDTO
-from interfaces import SuggestionServiceProtocol, UnitOfWorkProtocol
+from interfaces import SuggestionRepositoryProtocol, UnitOfWorkProtocol
 
 
 @inject
@@ -13,7 +14,7 @@ async def get_menu_i18n_kwargs(
     dialog_manager: DialogManager,
     userbot_dto: UserBotDTO,
     uow: FromDishka[UnitOfWorkProtocol],
-    suggestion_service: FromDishka[SuggestionServiceProtocol],
+    suggestion_repo: FromDishka[SuggestionRepositoryProtocol],
     translator: FromDishka[Translator],
     **kwargs,
 ):
@@ -21,7 +22,11 @@ async def get_menu_i18n_kwargs(
     profile_dto: UserProfileDTO = dialog_manager.middleware_data["profile_dto"]
 
     async with uow.transaction():
-        stats = await suggestion_service.get_user_stats(user_dto)
+        stats = await suggestion_repo.user_stats(user_dto.user_id) or UserStats(
+            total=0,
+            accepted=0,
+            declined=0,
+        )
     i18n_kwargs = stats.model_dump()
 
     stats_text = translator.i18n_text(i18n_key="user_stats", i18n_kwargs=i18n_kwargs)

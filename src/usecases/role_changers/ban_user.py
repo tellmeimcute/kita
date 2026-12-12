@@ -1,9 +1,11 @@
+from loguru import logger
+
 from database.dto import UserBotDTO, UserDTO, UserProfileDTO
 from database.enums import UserRole
 from events import SuggestionDeclined, UserBanned
 from interfaces import (
     EventBusProtocol,
-    SuggestionServiceProtocol,
+    SuggestionRepositoryProtocol,
     UnitOfWorkProtocol,
     UserProfileRepositoryProtocol,
 )
@@ -22,19 +24,21 @@ class BanUserUseCase(RoleChangeUseCase):
         self,
         uow: UnitOfWorkProtocol,
         user_profile_repo: UserProfileRepositoryProtocol,
-        suggestion_service: SuggestionServiceProtocol,
+        suggestion_repo: SuggestionRepositoryProtocol,
         userbot: UserBotDTO,
         events: EventBusProtocol,
     ):
         super().__init__(uow, user_profile_repo, userbot)
 
-        self._suggestions = suggestion_service
+        self._suggestions = suggestion_repo
         self._events = events
 
     async def _apply(self, target_id: int, caller: UserDTO) -> UserProfileDTO:
         profile_dto = await super()._apply(target_id, caller)
 
         declined = await self._suggestions.decline_pending_by_author(target_id)
+        if declined:
+            logger.info("Declined {} suggestion(s) of user {}", len(declined), target_id)
         for suggestion_id in declined:
             await self._events.publish(
                 SuggestionDeclined(bot_id=self._userbot.bot_id, suggestion_id=suggestion_id)

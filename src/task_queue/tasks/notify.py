@@ -9,7 +9,7 @@ from database.dto import UserBotDTO
 from interfaces import (
     MessageNotifierProtocol,
     SuggestionNotifierProtocol,
-    SuggestionServiceProtocol,
+    SuggestionRepositoryProtocol,
     UserProfileRepositoryProtocol,
     UserRepositoryProtocol,
 )
@@ -27,11 +27,11 @@ async def admin_notify_new_suggestion(
     profile_repo: FromDishka[UserProfileRepositoryProtocol],
     notifier: FromDishka[MessageNotifierProtocol],
     suggestion_utils: FromDishka[SuggestionUtils],
-    suggestion_service: FromDishka[SuggestionServiceProtocol],
+    suggestion_repo: FromDishka[SuggestionRepositoryProtocol],
     i18n: FromDishka[I18n],
 ):
     admin_profiles = await profile_repo.get_admins()
-    suggestion = await suggestion_service.get(suggestion_id)
+    suggestion = await suggestion_repo.get_by_id(suggestion_id)
     if suggestion is None:
         logger.warning("Suggestion {} is gone, nothing to notify admins about", suggestion_id)
         return
@@ -56,10 +56,10 @@ async def suggestion_accepted(
     userbot: FromDishka[UserBotDTO],
     notifier: FromDishka[MessageNotifierProtocol],
     suggestion_notifier: FromDishka[SuggestionNotifierProtocol],
-    suggestion_service: FromDishka[SuggestionServiceProtocol],
+    suggestion_repo: FromDishka[SuggestionRepositoryProtocol],
     i18n: FromDishka[I18n],
 ):
-    suggestion = await suggestion_service.get(suggestion_id)
+    suggestion = await suggestion_repo.get_by_id(suggestion_id)
     if suggestion is None or userbot.channel_id is None:
         logger.warning("Suggestion {} or the channel of the userbot is gone", suggestion_id)
         return

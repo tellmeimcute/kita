@@ -1,45 +1,17 @@
 from collections.abc import Sequence
-from typing import Any, Protocol
+from typing import Protocol
 
 from aiogram import Bot
 from aiogram.types import WebhookInfo
 from aiogram_dialog import DialogManager
 
-from core.schemas.objects import UserStats
 from database.dto import (
     BroadcastDTO,
     Created,
     FinalizeResult,
-    SuggestionBaseDTO,
     SuggestionFullDTO,
-    TopAuthor,
     UserDTO,
 )
-from database.enums import SuggestionStatus
-
-
-class SuggestionServiceProtocol(Protocol):
-    async def get(self, suggestion_id: int) -> SuggestionFullDTO | None: ...
-
-    async def get_active_ids(self, limit: int = 10, offset: int = 0) -> Sequence[int]: ...
-
-    async def get_active_by_id(self, suggestion_id: int) -> SuggestionFullDTO | None:
-        """Returns the suggestion only while it is pending, None → missing or verdict exists."""
-        ...
-
-    async def update(self, suggestion_dto: SuggestionBaseDTO) -> None: ...
-
-    async def update_by_id(self, suggestion_id: int, **data: Any) -> None: ...
-
-    async def apply_verdict(self, suggestion_id: int, verdict: SuggestionStatus) -> bool:
-        """Apply the verdict to a pending suggestion. False → verdict already exists."""
-        ...
-
-    async def decline_pending_by_author(self, author_id: int) -> Sequence[int]: ...
-
-    async def get_user_stats(self, user_dto: UserDTO) -> UserStats: ...
-
-    async def get_top_authors(self, limit: int = 10) -> Sequence[TopAuthor]: ...
 
 
 class SuggestionQueueProtocol(Protocol):

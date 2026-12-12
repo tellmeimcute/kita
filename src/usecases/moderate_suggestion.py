@@ -8,7 +8,7 @@ from events import SuggestionAccepted, SuggestionDeclined
 from interfaces import (
     BotContextProtocol,
     EventBusProtocol,
-    SuggestionServiceProtocol,
+    SuggestionRepositoryProtocol,
     UnitOfWorkProtocol,
 )
 from interfaces.mixins import BotMixin
@@ -27,18 +27,18 @@ class ModerateSuggestionUseCase(BotMixin):
         Status.DECLINED: SuggestionDeclined,
     }
 
-    __slots__ = ("_uow", "_suggestion_service", "_events")
+    __slots__ = ("_uow", "_suggestion_repo", "_events")
 
     def __init__(
         self,
         bot_context: BotContextProtocol,
         uow: UnitOfWorkProtocol,
-        suggestion_service: SuggestionServiceProtocol,
+        suggestion_repo: SuggestionRepositoryProtocol,
         events: EventBusProtocol,
     ):
         super().__init__(bot_context)
         self._uow = uow
-        self._suggestion_service = suggestion_service
+        self._suggestion_repo = suggestion_repo
         self._events = events
 
     async def execute(
@@ -47,10 +47,15 @@ class ModerateSuggestionUseCase(BotMixin):
         verdict: Status,
     ) -> ModerationResult:
         async with self._uow.transaction():
-            applied = await self._suggestion_service.apply_verdict(suggestion_id, verdict)
+            applied = (
+                await self._suggestion_repo.apply_verdict(suggestion_id, verdict)
+            ) is not None
 
             if applied:
+                logger.info("Apply verdict {} to suggestion {}", verdict, suggestion_id)
                 await self._publish_verdict(suggestion_id, verdict)
+            else:
+                logger.info("Suggestion {} already has a verdict or is gone", suggestion_id)
 
         if not applied:
             return ModerationResult(
@@ -72,6 +77,6 @@ class ModerateSuggestionUseCase(BotMixin):
 
     async def _current_status(self, suggestion_id: int) -> Status | None:
         async with self._uow.transaction():
-            suggestion_dto = await self._suggestion_service.get(suggestion_id)
+            suggestion_dto = await self._suggestion_repo.get_by_id(suggestion_id)
 
         return suggestion_dto.status if suggestion_dto else None

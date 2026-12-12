@@ -5,7 +5,7 @@ from dishka.integrations.aiogram_dialog import inject
 from core.i18n_translator import Translator
 from interfaces import (
     BroadcastServiceProtocol,
-    SuggestionServiceProtocol,
+    SuggestionRepositoryProtocol,
     UserBotStatsRepositoryProtocol,
 )
 
@@ -57,11 +57,11 @@ async def get_active_broadcast(
 @inject
 async def get_top_authors(
     dialog_manager: DialogManager,
-    suggestion_service: FromDishka[SuggestionServiceProtocol],
+    suggestion_repo: FromDishka[SuggestionRepositoryProtocol],
     translator: FromDishka[Translator],
     **kwargs,
 ):
-    top_authors = await suggestion_service.get_top_authors(
+    top_authors = await suggestion_repo.top_authors(
         limit=TOP_AUTHORS_LIMIT,
     )
 
