@@ -82,6 +82,22 @@ async def test_user_services_get_or_create_cache_when_commit(user_test_context: 
     assert isinstance(cached_profile, UserProfileDTO)
 
 
+async def test_register_or_update_usecase_caches_existing(
+    request_container: AsyncContainer,
+    user_test_context: UserTestContext,
+    aiogram_user: AiogramUser,
+):
+    ctx = user_test_context
+    register_or_update = await request_container.get(UserRegisterOrUpdateUseCase)
+
+    async with ctx.uow.transaction():
+        await register_or_update.execute(aiogram_user)  # create: write path, no cache
+        await register_or_update.execute(aiogram_user)  # existing hit: cache on commit
+
+    assert isinstance(await ctx.user_redis.get(ctx.user_redis_key), UserDTO)
+    assert isinstance(await ctx.profile_redis.get(ctx.profile_redis_key), UserProfileDTO)
+
+
 async def test_register_or_update_usecase(
     request_container: AsyncContainer,
     user_test_context: UserTestContext,

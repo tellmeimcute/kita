@@ -37,7 +37,10 @@ class CachedUserRepository(CachedRepository):
             return Created(cached, created=False)
 
         result = await self.repo.get_or_create(prep_user_dto)
-        await self._journal.invalidate(self._redis, key)
+        if result.created:
+            await self._journal.invalidate(self._redis, key)
+        else:
+            await self._journal.set(self._redis, key, result.dto)
         return result
 
     async def update(self, user_id: int, **data: Any):
