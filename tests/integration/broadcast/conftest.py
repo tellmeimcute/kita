@@ -11,7 +11,7 @@ from database.repository import UserProfileRepository, UserRepository
 from interfaces import (
     BotContextProtocol,
     BotResolverProtocol,
-    BroadcastRecipientServiceProtocol,
+    BroadcastRecipientRepositoryProtocol,
     BroadcastServiceProtocol,
     UnitOfWorkProtocol,
     UserBotServiceProtocol,
@@ -33,7 +33,7 @@ class BroadcastTestContext:
     run: RunBroadcastUseCase
     cancel: CancelBroadcastUseCase
     broadcasts: BroadcastServiceProtocol
-    recipients: BroadcastRecipientServiceProtocol
+    recipients: BroadcastRecipientRepositoryProtocol
     profiles: UserProfileServiceProtocol
     user_repo: UserRepository
     profile_repo: UserProfileRepository
@@ -56,7 +56,7 @@ async def broadcast_context(
         run=await request_container.get(RunBroadcastUseCase),
         cancel=await request_container.get(CancelBroadcastUseCase),
         broadcasts=await request_container.get(BroadcastServiceProtocol),
-        recipients=await request_container.get(BroadcastRecipientServiceProtocol),
+        recipients=await request_container.get(BroadcastRecipientRepositoryProtocol),
         profiles=await request_container.get(UserProfileServiceProtocol),
         user_repo=user_repo,
         profile_repo=await request_container.get(UserProfileRepository),
@@ -94,7 +94,7 @@ class WorkerProcess:
     uow: UnitOfWorkProtocol
     run: RunBroadcastUseCase
     broadcasts: BroadcastServiceProtocol
-    recipients: BroadcastRecipientServiceProtocol
+    recipients: BroadcastRecipientRepositoryProtocol
 
 
 @asynccontextmanager
@@ -114,7 +114,7 @@ async def spawn_worker(
                 uow=await request.get(UnitOfWorkProtocol),
                 run=await request.get(RunBroadcastUseCase),
                 broadcasts=await request.get(BroadcastServiceProtocol),
-                recipients=await request.get(BroadcastRecipientServiceProtocol),
+                recipients=await request.get(BroadcastRecipientRepositoryProtocol),
             )
         finally:
             context.reset_current(reset_token)

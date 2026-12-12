@@ -1,5 +1,4 @@
 from .broadcast import BroadcastService
-from .broadcast_recipient import BroadcastRecipientService
 from .notifier import MessageNotifier, SuggestionNotifier
 from .suggestion import SuggestionService
 from .user import UserService
@@ -9,7 +8,6 @@ from .webhooks import WebhookService
 
 __all__ = (
     "BroadcastService",
-    "BroadcastRecipientService",
     "MessageNotifier",
     "SuggestionNotifier",
     "UserService",

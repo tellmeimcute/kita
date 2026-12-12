@@ -8,11 +8,8 @@ from aiogram_dialog import DialogManager
 from core.schemas.objects import UserStats
 from database.dto import (
     BroadcastDTO,
-    BroadcastProgress,
-    BroadcastRecipientDTO,
     Created,
     FinalizeResult,
-    SendResult,
     SuggestionBaseDTO,
     SuggestionFullDTO,
     TopAuthor,
@@ -167,23 +164,6 @@ class BroadcastServiceProtocol(Protocol):
     async def abort(self, broadcast_id: int, worker_id: str, error: str) -> FinalizeResult: ...
 
     async def get_abandoned(self) -> Sequence[BroadcastDTO]: ...
-
-
-class BroadcastRecipientServiceProtocol(Protocol):
-    async def snapshot(self, broadcast_id: int) -> int: ...
-
-    async def claim_batch(
-        self,
-        broadcast_id: int,
-        *,
-        worker_id: str,
-        limit: int,
-        max_claims: int,
-    ) -> list[BroadcastRecipientDTO]: ...
-
-    async def apply_results(self, results: Sequence[SendResult]) -> int: ...
-
-    async def get_progress(self, broadcast_id: int) -> BroadcastProgress | None: ...
 
 
 class WebhookServiceProtocol(Protocol):

@@ -16,7 +16,6 @@ from .repository import (
     UserRepositoryProtocol,
 )
 from .services import (
-    BroadcastRecipientServiceProtocol,
     BroadcastServiceProtocol,
     SuggestionQueueProtocol,
     SuggestionServiceProtocol,
@@ -34,7 +33,6 @@ __all__ = (
     "BroadcastRepositoryProtocol",
     "BotResolverProtocol",
     "BotSessionProtocol",
-    "BroadcastRecipientServiceProtocol",
     "BroadcastServiceProtocol",
     "EventBusProtocol",
     "EventListenerProtocol",

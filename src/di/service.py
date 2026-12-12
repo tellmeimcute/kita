@@ -1,7 +1,6 @@
 from dishka import Provider, Scope, provide
 
 from interfaces import (
-    BroadcastRecipientServiceProtocol,
     BroadcastServiceProtocol,
     MessageNotifierProtocol,
     SuggestionNotifierProtocol,
@@ -12,7 +11,6 @@ from interfaces import (
     WebhookServiceProtocol,
 )
 from services.broadcast import BroadcastService
-from services.broadcast_recipient import BroadcastRecipientService
 from services.notifier import MessageNotifier, SuggestionNotifier
 from services.suggestion import SuggestionService
 from services.user import UserService
@@ -32,6 +30,3 @@ class ServiceProvider(Provider):
     user_profile_service = provide(UserProfileService, provides=UserProfileServiceProtocol)
     suggestion_service = provide(SuggestionService, provides=SuggestionServiceProtocol)
     broadcast_service = provide(BroadcastService, provides=BroadcastServiceProtocol)
-    broadcast_recipient_service = provide(
-        BroadcastRecipientService, provides=BroadcastRecipientServiceProtocol
-    )
