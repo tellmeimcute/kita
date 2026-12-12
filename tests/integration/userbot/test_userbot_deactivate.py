@@ -21,7 +21,7 @@ async def test_active_userbot_becomes_inactive(
     result = await ctx.deactivate.execute(ctx.owner, BOT_ID)
 
     assert result.active is False
-    assert (await ctx.userbot_service.get(BOT_ID)).active is False
+    assert (await ctx.userbot_repo.get(BOT_ID)).active is False
     async with ctx.session_maker() as session:
         row = await session.scalar(select(UserBot).where(UserBot.bot_id == BOT_ID))
     assert row.active is False
@@ -44,7 +44,7 @@ async def test_inactive_userbot_is_left_untouched(
 ):
     ctx = management_context
     async with ctx.uow.transaction():
-        await ctx.userbot_service.update(BOT_ID, active=False)
+        await ctx.userbot_repo.update(BOT_ID, active=False)
 
     result = await ctx.deactivate.execute(ctx.owner, BOT_ID)
 
@@ -70,7 +70,7 @@ async def test_rejects_foreign_user(management_context: ManagementContext):
 async def test_banned_userbot(management_context: ManagementContext):
     ctx = management_context
     async with ctx.uow.transaction():
-        await ctx.userbot_service.update(BOT_ID, banned=True)
+        await ctx.userbot_repo.update(BOT_ID, banned=True)
 
     with pytest.raises(UserbotBanned):
         await ctx.deactivate.execute(ctx.owner, BOT_ID)

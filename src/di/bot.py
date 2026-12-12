@@ -10,7 +10,7 @@ from interfaces import (
     BotResolverProtocol,
     BotSessionProtocol,
     UnitOfWorkProtocol,
-    UserBotServiceProtocol,
+    UserBotRepositoryProtocol,
 )
 from services.bots import BotCache, BotContext, BotResolver, BotSessionFactory
 from usecases.userbot.token_resolver import UserBotTokenResolver
@@ -61,11 +61,11 @@ class BotProvider(Provider):
     async def userbot(
         self,
         uow: UnitOfWorkProtocol,
-        userbot_service: UserBotServiceProtocol,
+        userbot_repo: UserBotRepositoryProtocol,
         bot: Bot,
     ) -> UserBotDTO:
         async with uow.transaction():
-            userbot = await userbot_service.get(bot.id)
+            userbot = await userbot_repo.get(bot.id)
 
         if userbot is None:
             raise ValueError(f"Bot {bot.id} is not a registered userbot")

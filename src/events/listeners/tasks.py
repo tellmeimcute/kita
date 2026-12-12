@@ -11,7 +11,7 @@ from events.definitions import (
     UserbotRegistered,
     UserProfileCreated,
 )
-from interfaces import MessageNotifierProtocol, UserBotServiceProtocol, UserServiceProtocol
+from interfaces import MessageNotifierProtocol, UserBotRepositoryProtocol, UserRepositoryProtocol
 from task_queue.tasks import (
     admin_notify_new_suggestion,
     admin_notify_new_user,
@@ -51,12 +51,12 @@ class EnqueueSuggestionAccepted(EventListener[SuggestionAccepted]):
 class EnqueueAdminNotifyNewUser(EventListener[UserProfileCreated]):
     event_type = UserProfileCreated
 
-    def __init__(self, userbot_service: UserBotServiceProtocol):
-        self._userbot_service = userbot_service
+    def __init__(self, userbot_repo: UserBotRepositoryProtocol):
+        self._userbot_repo = userbot_repo
 
     async def handle(self, event: UserProfileCreated) -> None:
         # the registrar bot is not a row of ``userbots``: it has no owner to notify
-        if await self._userbot_service.get(event.bot_id) is None:
+        if await self._userbot_repo.get(event.bot_id) is None:
             return
 
         await admin_notify_new_user.kiq(  # ty: ignore[no-matching-overload]
@@ -95,11 +95,11 @@ class ReportBroadcastFinished(EventListener[BroadcastFinished]):
 
     def __init__(
         self,
-        user_service: UserServiceProtocol,
+        user_repo: UserRepositoryProtocol,
         notifier: MessageNotifierProtocol,
         i18n: I18n,
     ):
-        self._user_service = user_service
+        self._user_repo = user_repo
         self._notifier = notifier
         self._i18n = i18n
 
@@ -108,7 +108,7 @@ class ReportBroadcastFinished(EventListener[BroadcastFinished]):
         if i18n_key is None:
             return
 
-        caller = await self._user_service.get(event.created_by)
+        caller = await self._user_repo.get_by_id(event.created_by)
         if caller is None:
             return
 

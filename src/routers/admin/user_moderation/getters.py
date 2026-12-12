@@ -4,7 +4,11 @@ from dishka.integrations.aiogram_dialog import inject
 
 from core.i18n_translator import Translator
 from database.enums import UserRole
-from interfaces import UnitOfWorkProtocol, UserProfileServiceProtocol, UserServiceProtocol
+from interfaces import (
+    UnitOfWorkProtocol,
+    UserProfileRepositoryProtocol,
+    UserRepositoryProtocol,
+)
 
 DEFAULT_USER_FILTER = "all"
 
@@ -29,7 +33,7 @@ USER_FILTER_LABEL_KEYS: dict[str, str] = {
 async def get_userbot_user_profiles(
     dialog_manager: DialogManager,
     uow: FromDishka[UnitOfWorkProtocol],
-    profile_service: FromDishka[UserProfileServiceProtocol],
+    profile_repo: FromDishka[UserProfileRepositoryProtocol],
     translator: FromDishka[Translator],
     **kwargs,
 ):
@@ -38,7 +42,7 @@ async def get_userbot_user_profiles(
         filter_key = DEFAULT_USER_FILTER
 
     async with uow.transaction():
-        profiles = await profile_service.get_many(
+        profiles = await profile_repo.get_many(
             limit=50,
             order_desc=True,
             **USER_FILTERS[filter_key],
@@ -54,8 +58,8 @@ async def get_userbot_user_profiles(
 async def get_selected_user(
     dialog_manager: DialogManager,
     uow: FromDishka[UnitOfWorkProtocol],
-    user_service: FromDishka[UserServiceProtocol],
-    profile_service: FromDishka[UserProfileServiceProtocol],
+    user_repo: FromDishka[UserRepositoryProtocol],
+    profile_repo: FromDishka[UserProfileRepositoryProtocol],
     translator: FromDishka[Translator],
     **kwargs,
 ):
@@ -66,8 +70,8 @@ async def get_selected_user(
     user_id = int(user_id)
 
     async with uow.transaction():
-        target_user = await user_service.get(user_id)
-        target_profile = await profile_service.get(user_id)
+        target_user = await user_repo.get_by_id(user_id)
+        target_profile = await profile_repo.get_by_id(user_id)
 
     target_blocked = (
         translator.translate("user_blocked_bot") + "\n"

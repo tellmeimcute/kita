@@ -2,17 +2,17 @@ from aiogram_dialog import DialogManager
 from dishka import FromDishka
 from dishka.integrations.aiogram_dialog import inject
 
-from interfaces import UnitOfWorkProtocol, UserProfileServiceProtocol
+from interfaces import UnitOfWorkProtocol, UserProfileRepositoryProtocol
 
 
 @inject
 async def get_recipients_count(
     dialog_manager: DialogManager,
     uow: FromDishka[UnitOfWorkProtocol],
-    profile_service: FromDishka[UserProfileServiceProtocol],
+    profile_repo: FromDishka[UserProfileRepositoryProtocol],
     **kwargs,
 ):
     async with uow.transaction():
-        recipients_count = await profile_service.active_count()
+        recipients_count = await profile_repo.active_count()
 
     return {"recipients_count": recipients_count}

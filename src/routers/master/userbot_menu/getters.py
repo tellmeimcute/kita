@@ -8,7 +8,7 @@ from core.consts import DEFAULT_POST_EMOJI
 from core.html import quote
 from core.i18n_translator import Translator
 from database.dto import UserBotDTO, UserDTO
-from interfaces import UnitOfWorkProtocol, UserBotServiceProtocol
+from interfaces import UnitOfWorkProtocol, UserBotRepositoryProtocol
 from utils.post_emoji import sanitize_post_emoji
 
 STATUS_BANNED_EMOJI = "🚫"
@@ -55,12 +55,12 @@ def empty_selected(translator: Translator) -> dict:
 async def owned_userbots(
     dialog_manager: DialogManager,
     uow: FromDishka[UnitOfWorkProtocol],
-    userbot_service: FromDishka[UserBotServiceProtocol],
+    userbot_repo: FromDishka[UserBotRepositoryProtocol],
     **kwargs,
 ):
     user_dto: UserDTO = dialog_manager.middleware_data["user_dto"]
     async with uow.transaction():
-        userbots = await userbot_service.get_by_owner_id(user_dto.user_id)
+        userbots = await userbot_repo.get_by_owner_id(user_dto.user_id)
 
     items = [
         UserbotListItem(
@@ -78,7 +78,7 @@ async def owned_userbots(
 async def get_selected_userbot(
     dialog_manager: DialogManager,
     uow: FromDishka[UnitOfWorkProtocol],
-    userbot_service: FromDishka[UserBotServiceProtocol],
+    userbot_repo: FromDishka[UserBotRepositoryProtocol],
     translator: FromDishka[Translator],
     **kwargs,
 ):
@@ -87,7 +87,7 @@ async def get_selected_userbot(
         return empty_selected(translator)
 
     async with uow.transaction():
-        userbot = await userbot_service.get(int(bot_id))
+        userbot = await userbot_repo.get(int(bot_id))
 
     if not userbot:
         return empty_selected(translator)

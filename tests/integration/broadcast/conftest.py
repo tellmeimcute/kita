@@ -14,8 +14,8 @@ from interfaces import (
     BroadcastRecipientRepositoryProtocol,
     BroadcastServiceProtocol,
     UnitOfWorkProtocol,
-    UserBotServiceProtocol,
-    UserProfileServiceProtocol,
+    UserBotRepositoryProtocol,
+    UserProfileRepositoryProtocol,
 )
 from usecases.broadcast import (
     CancelBroadcastUseCase,
@@ -34,7 +34,7 @@ class BroadcastTestContext:
     cancel: CancelBroadcastUseCase
     broadcasts: BroadcastServiceProtocol
     recipients: BroadcastRecipientRepositoryProtocol
-    profiles: UserProfileServiceProtocol
+    profiles: UserProfileRepositoryProtocol
     user_repo: UserRepository
     profile_repo: UserProfileRepository
     owner_id: int
@@ -48,7 +48,7 @@ async def broadcast_context(
 ) -> BroadcastTestContext:
     uow = await request_container.get(UnitOfWorkProtocol)
     user_repo = await request_container.get(UserRepository)
-    userbot_service = await request_container.get(UserBotServiceProtocol)
+    userbot_repo = await request_container.get(UserBotRepositoryProtocol)
 
     ctx = BroadcastTestContext(
         uow=uow,
@@ -57,7 +57,7 @@ async def broadcast_context(
         cancel=await request_container.get(CancelBroadcastUseCase),
         broadcasts=await request_container.get(BroadcastServiceProtocol),
         recipients=await request_container.get(BroadcastRecipientRepositoryProtocol),
-        profiles=await request_container.get(UserProfileServiceProtocol),
+        profiles=await request_container.get(UserProfileRepositoryProtocol),
         user_repo=user_repo,
         profile_repo=await request_container.get(UserProfileRepository),
         owner_id=test_user_dto.user_id,
@@ -66,7 +66,7 @@ async def broadcast_context(
 
     async with uow.transaction():
         await user_repo.create(test_user_dto)
-    await seed_userbot(uow, userbot_service, owner_id=test_user_dto.user_id)
+    await seed_userbot(uow, userbot_repo, owner_id=test_user_dto.user_id)
 
     return ctx
 

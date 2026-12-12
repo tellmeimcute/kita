@@ -144,6 +144,44 @@ async def test_update_persists_changes(repository_context: RepositoryContext):
     assert row.prefer_anonymous is True
 
 
+async def test_save_persists_the_changed_fields(repository_context: RepositoryContext):
+    ctx = repository_context
+    user_id = await create_profile(ctx)
+    profile = await ctx.profile_repo.get_by_id(user_id)
+
+    if profile is None:  # pragma: no cover - the profile was created just above
+        raise AssertionError(f"profile {user_id} is missing")
+
+    async with ctx.uow.transaction():
+        profile.role = UserRole.ADMIN
+        profile.prefer_anonymous = True
+        await ctx.profile_repo.save(profile)
+
+    row = await load_profile(ctx, user_id)
+
+    assert row.role is UserRole.ADMIN
+    assert row.prefer_anonymous is True
+
+
+async def test_save_without_changes_does_not_touch_the_row(
+    repository_context: RepositoryContext,
+):
+    ctx = repository_context
+    user_id = await create_profile(ctx)
+    profile = await ctx.profile_repo.get_by_id(user_id)
+
+    if profile is None:  # pragma: no cover - the profile was created just above
+        raise AssertionError(f"profile {user_id} is missing")
+
+    async with ctx.uow.transaction():
+        await ctx.profile_repo.save(profile)
+
+    row = await load_profile(ctx, user_id)
+
+    # any UPDATE would move updated_at: a clean DTO must not issue one
+    assert row.updated_at == profile.updated_at
+
+
 async def test_update_ignores_foreign_bot(
     repository_context: RepositoryContext,
     bots: BotStack,

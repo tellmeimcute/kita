@@ -13,52 +13,9 @@ from database.dto import (
     SuggestionBaseDTO,
     SuggestionFullDTO,
     TopAuthor,
-    UserBotDTO,
     UserDTO,
-    UserProfileDTO,
 )
-from database.enums import SuggestionStatus, UserRole
-
-
-class UserServiceProtocol(Protocol):
-    async def get(self, user_id: int) -> UserDTO | None: ...
-
-    async def create(self, prep_user_dto: UserDTO) -> UserDTO: ...
-
-    async def get_or_create(self, prep_user_dto: UserDTO) -> Created[UserDTO]: ...
-
-    async def update(self, user_id: int, **data: Any) -> None: ...
-
-    async def save(self, user_dto: UserDTO) -> None: ...
-
-
-class UserProfileServiceProtocol(Protocol):
-    async def get_or_create(self, user_id: int) -> Created[UserProfileDTO]: ...
-
-    async def create(self, user_id: int) -> UserProfileDTO: ...
-
-    async def get(self, user_id: int) -> UserProfileDTO | None: ...
-
-    async def get_many(
-        self,
-        limit: int = 10,
-        offset: int = 0,
-        order_desc: bool = False,
-        role: UserRole | None = None,
-        bot_blocked: bool | None = None,
-    ): ...
-
-    async def update(self, user_id: int, **data: Any) -> None: ...
-
-    async def save(self, profile_dto: UserProfileDTO) -> None: ...
-
-    async def get_active(self) -> Sequence[UserProfileDTO]: ...
-
-    async def get_admins(self) -> Sequence[UserProfileDTO]: ...
-
-    async def demote_admins(self) -> int: ...
-
-    async def active_count(self) -> int: ...
+from database.enums import SuggestionStatus
 
 
 class SuggestionServiceProtocol(Protocol):
@@ -101,34 +58,6 @@ class SuggestionViewerProtocol(Protocol):
     async def get_current(self) -> SuggestionFullDTO | None: ...
 
     async def return_to_menu(self, manager: DialogManager, user_dto: UserDTO): ...
-
-
-class UserBotServiceProtocol(Protocol):
-    async def get(self, bot_id: int) -> UserBotDTO | None: ...
-
-    async def get_active(self) -> Sequence[UserBotDTO]: ...
-
-    async def get_by_owner_id(self, owner_id: int) -> Sequence[UserBotDTO]: ...
-
-    async def count_by_owner_id(self, owner_id: int) -> int: ...
-
-    async def create(
-        self,
-        token: str,
-        bot_id: int,
-        username: str,
-        owner_id: int,
-        channel_id: int,
-        channel_name: str,
-    ) -> UserBotDTO | None: ...
-
-    async def update(self, bot_id: int, **data: Any) -> None: ...
-
-    async def save(self, userbot_dto: UserBotDTO) -> None: ...
-
-    async def deactivate(self, bot_id: int) -> UserBotDTO | None: ...
-
-    async def activate(self, bot_id: int) -> UserBotDTO | None: ...
 
 
 class BroadcastServiceProtocol(Protocol):

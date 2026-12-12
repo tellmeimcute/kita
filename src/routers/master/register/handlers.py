@@ -16,7 +16,7 @@ from interfaces import (
     BotResolverProtocol,
     MessageNotifierProtocol,
     UnitOfWorkProtocol,
-    UserBotServiceProtocol,
+    UserBotRepositoryProtocol,
 )
 from ui.state_groups import RegistrarMenuSG, UserBotRegisterSG
 from usecases import UserBotRegisterUseCase
@@ -29,14 +29,14 @@ async def start_registration(
     button: Button,
     manager: DialogManager,
     uow: FromDishka[UnitOfWorkProtocol],
-    userbot_service: FromDishka[UserBotServiceProtocol],
+    userbot_repo: FromDishka[UserBotRepositoryProtocol],
     config: FromDishka[Config],
     tl: FromDishka[Translator],
 ):
     user_dto: UserDTO = manager.middleware_data["user_dto"]
 
     async with uow.transaction():
-        owned = await userbot_service.count_by_owner_id(user_dto.user_id)
+        owned = await userbot_repo.count_by_owner_id(user_dto.user_id)
 
     if owned >= config.max_userbots_per_user:
         return await callback.answer(tl.translate("reg_bot_limit_exceeded"))

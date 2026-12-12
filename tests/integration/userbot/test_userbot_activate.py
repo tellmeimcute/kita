@@ -25,12 +25,12 @@ async def test_inactive_userbot_becomes_active(
 ):
     ctx = management_context
     async with ctx.uow.transaction():
-        await ctx.userbot_service.update(BOT_ID, active=False)
+        await ctx.userbot_repo.update(BOT_ID, active=False)
 
     result = await ctx.activate.execute(ctx.owner, BOT_ID)
 
     assert result.active is True
-    assert (await ctx.userbot_service.get(BOT_ID)).active is True
+    assert (await ctx.userbot_repo.get(BOT_ID)).active is True
     async with ctx.session_maker() as session:
         row = await session.scalar(select(UserBot).where(UserBot.bot_id == BOT_ID))
     assert row.active is True
@@ -71,7 +71,7 @@ async def test_probe_failure_keeps_userbot_inactive(
 ):
     ctx = management_context
     async with ctx.uow.transaction():
-        await ctx.userbot_service.update(BOT_ID, active=False)
+        await ctx.userbot_repo.update(BOT_ID, active=False)
     tg_bot.get_chat = AsyncMock(
         side_effect=TelegramBadRequest(method=cast(Any, "getChat"), message="Chat not found")
     )
@@ -94,7 +94,7 @@ async def test_invalid_token_keeps_userbot_inactive(
 ):
     ctx = management_context
     async with ctx.uow.transaction():
-        await ctx.userbot_service.update(BOT_ID, active=False)
+        await ctx.userbot_repo.update(BOT_ID, active=False)
     tg_bot.get_me = AsyncMock(
         side_effect=TelegramUnauthorizedError(method=cast(Any, "getMe"), message="Unauthorized")
     )
@@ -126,7 +126,7 @@ async def test_rejects_foreign_user(management_context: ManagementContext):
 async def test_banned_userbot(management_context: ManagementContext):
     ctx = management_context
     async with ctx.uow.transaction():
-        await ctx.userbot_service.update(BOT_ID, banned=True)
+        await ctx.userbot_repo.update(BOT_ID, banned=True)
 
     with pytest.raises(UserbotBanned):
         await ctx.activate.execute(ctx.owner, BOT_ID)

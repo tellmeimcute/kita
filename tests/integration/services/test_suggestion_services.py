@@ -10,8 +10,8 @@ from core.schemas import UserStats
 from database.dto import SuggestionFullDTO
 from database.enums import SuggestionStatus
 
+from ..conftest import SuggestionServiceContext
 from ..readers import count_media, count_suggestions, load_suggestion
-from .conftest import SuggestionServiceContext
 
 
 async def create_suggestion(

@@ -104,7 +104,7 @@ async def test_run_records_blocked_recipient_and_flags_profile(
     assert finalized.failed == 0
 
     async with ctx.uow.transaction():
-        profile = await ctx.profiles.get(blocked_id)
+        profile = await ctx.profiles.get_by_id(blocked_id)
 
     assert profile is not None
     assert profile.is_bot_blocked is True
@@ -128,7 +128,7 @@ async def test_run_does_not_flag_a_deactivated_user_as_blocking(
     assert finalized.blocked == 0
 
     async with ctx.uow.transaction():
-        profile = await ctx.profiles.get(user_ids[0])
+        profile = await ctx.profiles.get_by_id(user_ids[0])
 
     assert profile is not None
     assert profile.is_bot_blocked is False

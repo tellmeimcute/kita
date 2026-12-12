@@ -34,7 +34,7 @@ async def test_updates_channel(
     assert result.channel_id == NEW_CHANNEL_ID
     assert result.channel_name == NEW_CHANNEL_NAME
 
-    stored = await ctx.userbot_service.get(BOT_ID)
+    stored = await ctx.userbot_repo.get(BOT_ID)
     assert stored.channel_id == NEW_CHANNEL_ID
     assert stored.channel_name == NEW_CHANNEL_NAME
 
@@ -120,7 +120,7 @@ async def test_userbot_not_found(management_context: ManagementContext):
 async def test_banned_userbot(management_context: ManagementContext):
     ctx = management_context
     async with ctx.uow.transaction():
-        await ctx.userbot_service.update(BOT_ID, banned=True)
+        await ctx.userbot_repo.update(BOT_ID, banned=True)
 
     with pytest.raises(UserbotBanned):
         await ctx.update_channel.execute(ctx.owner, BOT_ID, str(CHANNEL_ID))

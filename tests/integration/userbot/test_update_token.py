@@ -28,7 +28,7 @@ async def test_updates_token_and_refreshes_active_bot(
 
     await ctx.update_token.execute(ctx.owner, BOT_ID, NEW_TOKEN)
 
-    stored = await ctx.userbot_service.get(BOT_ID)
+    stored = await ctx.userbot_repo.get(BOT_ID)
     assert stored.token.get_secret_value() == NEW_TOKEN
 
     async with ctx.session_maker() as session:
@@ -44,11 +44,11 @@ async def test_updates_token_and_refreshes_active_bot(
 async def test_inactive_userbot_skips_webhook(management_context: ManagementContext):
     ctx = management_context
     async with ctx.uow.transaction():
-        await ctx.userbot_service.update(BOT_ID, active=False)
+        await ctx.userbot_repo.update(BOT_ID, active=False)
 
     await ctx.update_token.execute(ctx.owner, BOT_ID, NEW_TOKEN)
 
-    stored = await ctx.userbot_service.get(BOT_ID)
+    stored = await ctx.userbot_repo.get(BOT_ID)
     assert stored.token.get_secret_value() == NEW_TOKEN
 
     async with ctx.session_maker() as session:
@@ -110,7 +110,7 @@ async def test_userbot_not_found(management_context: ManagementContext):
 async def test_banned_userbot(management_context: ManagementContext):
     ctx = management_context
     async with ctx.uow.transaction():
-        await ctx.userbot_service.update(BOT_ID, banned=True)
+        await ctx.userbot_repo.update(BOT_ID, banned=True)
 
     with pytest.raises(UserbotBanned):
         await ctx.update_token.execute(ctx.owner, BOT_ID, NEW_TOKEN)

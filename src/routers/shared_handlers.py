@@ -11,7 +11,7 @@ from dishka.integrations.aiogram_dialog import inject
 
 from core.i18n_translator import Translator
 from database.dto import UserDTO
-from interfaces import UnitOfWorkProtocol, UserServiceProtocol
+from interfaces import UnitOfWorkProtocol, UserRepositoryProtocol
 
 
 def language_selected(
@@ -28,7 +28,7 @@ def language_selected(
         manager: DialogManager,
         tl: FromDishka[Translator],
         uow: FromDishka[UnitOfWorkProtocol],
-        user_service: FromDishka[UserServiceProtocol],
+        user_repo: FromDishka[UserRepositoryProtocol],
     ):
         user_dto: UserDTO = manager.middleware_data["user_dto"]
         i18n: I18n = manager.middleware_data["i18n"]
@@ -42,7 +42,7 @@ def language_selected(
 
         user_dto.language_code = locale
         async with uow.transaction():
-            await user_service.save(user_dto)
+            await user_repo.save(user_dto)
 
         i18n.ctx_locale.set(user_dto.language_code)
         await callback.answer(tl.translate("locale_changed_msg"))

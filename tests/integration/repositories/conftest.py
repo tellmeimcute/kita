@@ -13,7 +13,6 @@ from interfaces import (
     BroadcastRepositoryProtocol,
     UnitOfWorkProtocol,
     UserBotRepositoryProtocol,
-    UserBotServiceProtocol,
 )
 
 from ..scaffold import BOT_ID, BotStack, make_tg_bot, make_tg_channel, seed_userbot
@@ -26,7 +25,6 @@ class RepositoryContext:
     suggestion_repo: SuggestionRepository
     profile_repo: UserProfileRepository
     userbot_repo: UserBotRepositoryProtocol
-    userbot_service: UserBotServiceProtocol
     broadcast_repo: BroadcastRepositoryProtocol
     broadcast_recipient_repo: BroadcastRecipientRepositoryProtocol
     session_maker: async_sessionmaker[AsyncSession]
@@ -51,7 +49,6 @@ async def repository_context(
     test_user_dto: UserDTO,
 ) -> RepositoryContext:
     uow = await request_container.get(UnitOfWorkProtocol)
-    userbot_service = await request_container.get(UserBotServiceProtocol)
 
     context = RepositoryContext(
         uow=uow,
@@ -59,7 +56,6 @@ async def repository_context(
         suggestion_repo=await request_container.get(SuggestionRepository),
         profile_repo=await request_container.get(UserProfileRepository),
         userbot_repo=await request_container.get(UserBotRepositoryProtocol),
-        userbot_service=userbot_service,
         broadcast_repo=await request_container.get(BroadcastRepositoryProtocol),
         broadcast_recipient_repo=await request_container.get(BroadcastRecipientRepositoryProtocol),
         session_maker=await request_container.get(async_sessionmaker[AsyncSession]),
@@ -69,7 +65,7 @@ async def repository_context(
 
     async with context.uow.transaction():
         await context.user_repo.create(test_user_dto)
-    await seed_userbot(uow, userbot_service, owner_id=test_user_dto.user_id)
+    await seed_userbot(uow, context.userbot_repo, owner_id=test_user_dto.user_id)
 
     return context
 

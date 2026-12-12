@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from core.schemas.broadcast import BroadcastData
 from database.enums import BroadcastStatus
 from events import BroadcastStarted
-from interfaces import BotContextProtocol, UserBotServiceProtocol
+from interfaces import BotContextProtocol, UserBotRepositoryProtocol
 from task_queue.sweeper import sweep_stale_broadcasts
 from usecases.broadcast import RecoverStaleBroadcastsUseCase
 
@@ -207,7 +207,7 @@ async def seed_other_bot_broadcast(
     ctx: BroadcastTestContext,
     request_container: AsyncContainer,
 ) -> int:
-    userbots = await request_container.get(UserBotServiceProtocol)
+    userbots = await request_container.get(UserBotRepositoryProtocol)
     await seed_userbot(ctx.uow, userbots, owner_id=ctx.owner_id, bot_id=OTHER_BOT_ID)
 
     async with other_bot(request_container), ctx.uow.transaction():

@@ -16,7 +16,7 @@ from interfaces import (
     BotContextProtocol,
     BotResolverProtocol,
     UnitOfWorkProtocol,
-    UserBotServiceProtocol,
+    UserBotRepositoryProtocol,
 )
 from services.bots import BotCache
 
@@ -43,12 +43,12 @@ def make_userbot_dto(owner_id: int) -> UserBotDTO:
 
 async def seed_userbot(
     uow: UnitOfWorkProtocol,
-    userbot_service: UserBotServiceProtocol,
+    userbot_repo: UserBotRepositoryProtocol,
     owner_id: int,
     bot_id: int = BOT_ID,
 ) -> None:
     async with uow.transaction():
-        created = await userbot_service.create(
+        created = await userbot_repo.create(
             token=BOT_TOKEN,
             bot_id=bot_id,
             username=BOT_USERNAME,
@@ -58,7 +58,7 @@ async def seed_userbot(
         )
 
     if created is None:
-        raise AssertionError(f"userbot {bot_id} is not seeded: owner {owner_id} is at the limit")
+        raise AssertionError(f"userbot {bot_id} is not seeded")
 
 
 def make_tg_channel() -> MagicMock:

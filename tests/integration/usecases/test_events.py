@@ -36,6 +36,7 @@ from usecases import (
 )
 
 from ..concurrency import run_in_parallel
+from ..conftest import SuggestionServiceContext, UserTestContext
 from ..scaffold import (
     BOT_ID,
     BotStack,
@@ -43,7 +44,6 @@ from ..scaffold import (
     NoListenerResolver,
     make_userbot_dto,
 )
-from .conftest import SuggestionServiceContext, UserTestContext
 
 
 @pytest.fixture
@@ -210,7 +210,7 @@ async def create_target(
     target = user_dto_factory()
 
     async with user_test_context.uow.transaction():
-        await user_test_context.user_service.get_or_create(target)
+        await user_test_context.user_repo.get_or_create(target)
 
     return target
 

@@ -10,8 +10,8 @@ from interfaces import (
     MessageNotifierProtocol,
     SuggestionNotifierProtocol,
     SuggestionServiceProtocol,
-    UserProfileServiceProtocol,
-    UserServiceProtocol,
+    UserProfileRepositoryProtocol,
+    UserRepositoryProtocol,
 )
 from task_queue.broker import get_broker
 from utils.suggestion_utils import SuggestionUtils
@@ -24,13 +24,13 @@ broker = get_broker()
 async def admin_notify_new_suggestion(
     bot_id: int,
     suggestion_id: int,
-    profile_service: FromDishka[UserProfileServiceProtocol],
+    profile_repo: FromDishka[UserProfileRepositoryProtocol],
     notifier: FromDishka[MessageNotifierProtocol],
     suggestion_utils: FromDishka[SuggestionUtils],
     suggestion_service: FromDishka[SuggestionServiceProtocol],
     i18n: FromDishka[I18n],
 ):
-    admin_profiles = await profile_service.get_admins()
+    admin_profiles = await profile_repo.get_admins()
     suggestion = await suggestion_service.get(suggestion_id)
     if suggestion is None:
         logger.warning("Suggestion {} is gone, nothing to notify admins about", suggestion_id)
@@ -89,11 +89,11 @@ async def admin_notify_new_user(
     new_user_id: int,
     userbot: FromDishka[UserBotDTO],
     notifier: FromDishka[MessageNotifierProtocol],
-    user_service: FromDishka[UserServiceProtocol],
+    user_repo: FromDishka[UserRepositoryProtocol],
     i18n: FromDishka[I18n],
 ):
-    admin = await user_service.get(userbot.owner_id)
-    new_user = await user_service.get(new_user_id)
+    admin = await user_repo.get_by_id(userbot.owner_id)
+    new_user = await user_repo.get_by_id(new_user_id)
     if admin is None or new_user is None:
         logger.warning("Cannot notify admins about {}: owner or user is gone", new_user_id)
         return

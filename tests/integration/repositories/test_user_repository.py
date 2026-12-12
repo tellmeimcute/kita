@@ -87,6 +87,40 @@ async def test_get_or_create_2times(repository_context: RepositoryContext):
     assert first.dto.created_at == second.dto.created_at
 
 
+async def test_save_persists_the_changed_fields(repository_context: RepositoryContext):
+    ctx = repository_context
+    dto = await ctx.user_repo.get_by_id(ctx.test_user_dto.user_id)
+
+    if dto is None:  # pragma: no cover - the user is seeded by the fixture
+        raise AssertionError(f"user {ctx.test_user_dto.user_id} is missing")
+
+    async with ctx.uow.transaction():
+        dto.username = "renamed_by_save"
+        await ctx.user_repo.save(dto)
+
+    updated = await load_user(ctx, dto.user_id)
+
+    assert updated.username == "renamed_by_save"
+
+
+async def test_save_without_changes_does_not_touch_the_row(
+    repository_context: RepositoryContext,
+):
+    ctx = repository_context
+    dto = await ctx.user_repo.get_by_id(ctx.test_user_dto.user_id)
+
+    if dto is None:  # pragma: no cover - the user is seeded by the fixture
+        raise AssertionError(f"user {ctx.test_user_dto.user_id} is missing")
+
+    async with ctx.uow.transaction():
+        await ctx.user_repo.save(dto)
+
+    unchanged = await load_user(ctx, dto.user_id)
+
+    # any UPDATE would move updated_at: a clean DTO must not issue one
+    assert unchanged.updated_at == dto.updated_at
+
+
 async def test_update(repository_context: RepositoryContext):
     ctx = repository_context
 

@@ -11,34 +11,34 @@ EVENT = UserProfileCreated(bot_id=100, user_id=555)
 async def test_new_profile_of_a_registered_bot_notifies_the_owner(monkeypatch):
     kiq = AsyncMock()
     monkeypatch.setattr(admin_notify_new_user, "kiq", kiq)
-    userbot_service = MagicMock(get=AsyncMock(return_value=MagicMock()))
+    userbot_repo = MagicMock(get=AsyncMock(return_value=MagicMock()))
 
-    await EnqueueAdminNotifyNewUser(userbot_service).handle(EVENT)
+    await EnqueueAdminNotifyNewUser(userbot_repo).handle(EVENT)
 
-    userbot_service.get.assert_awaited_once_with(100)
+    userbot_repo.get.assert_awaited_once_with(100)
     kiq.assert_awaited_once_with(bot_id=100, new_user_id=555)
 
 
 async def test_new_profile_of_a_bot_without_owner_is_skipped(monkeypatch):
     kiq = AsyncMock()
     monkeypatch.setattr(admin_notify_new_user, "kiq", kiq)
-    userbot_service = MagicMock(get=AsyncMock(return_value=None))
+    userbot_repo = MagicMock(get=AsyncMock(return_value=None))
 
-    await EnqueueAdminNotifyNewUser(userbot_service).handle(EVENT)
+    await EnqueueAdminNotifyNewUser(userbot_repo).handle(EVENT)
 
     kiq.assert_not_awaited()
 
 
 def make_report_listener(caller) -> tuple[ReportBroadcastFinished, MagicMock, MagicMock]:
-    user_service = MagicMock(get=AsyncMock(return_value=caller))
+    user_repo = MagicMock(get_by_id=AsyncMock(return_value=caller))
     notifier = MagicMock(send_text=AsyncMock())
-    listener = ReportBroadcastFinished(user_service, notifier, MagicMock())
-    return listener, user_service, notifier
+    listener = ReportBroadcastFinished(user_repo, notifier, MagicMock())
+    return listener, user_repo, notifier
 
 
 async def test_broadcast_report_failure_carries_the_reason():
     caller = MagicMock(language_code="ru")
-    listener, user_service, notifier = make_report_listener(caller)
+    listener, user_repo, notifier = make_report_listener(caller)
     event = BroadcastFinished(
         bot_id=100,
         broadcast_id=7,
@@ -52,7 +52,7 @@ async def test_broadcast_report_failure_carries_the_reason():
 
     await listener.handle(event)
 
-    user_service.get.assert_awaited_once_with(555)
+    user_repo.get_by_id.assert_awaited_once_with(555)
     notifier.send_text.assert_awaited_once_with(
         caller,
         "broadcast_report_failed",

@@ -17,7 +17,7 @@ from loguru import logger
 
 from core.config import Config
 from core.cryptographer import Cryptographer
-from interfaces import UnitOfWorkProtocol, UserBotServiceProtocol
+from interfaces import UnitOfWorkProtocol, UserBotRepositoryProtocol
 
 from .tg_webhook_base import BaseTgWebhookEndpoint, verify_secret_token
 
@@ -29,10 +29,10 @@ class TelegramWebhookEndpoint(BaseTgWebhookEndpoint):
         is_token_valid: Annotated[bool, Depends(verify_secret_token)],
         update: Annotated[Update, Body()],
         uow: FromDishka[UnitOfWorkProtocol],
-        userbot_service: FromDishka[UserBotServiceProtocol],
+        userbot_repo: FromDishka[UserBotRepositoryProtocol],
     ) -> Response:
         async with uow.transaction():
-            userbot = await userbot_service.get(bot_id)
+            userbot = await userbot_repo.get(bot_id)
 
         if not userbot or not userbot.active:
             logger.warning("Bot {} not exists or inactive, skipping update", bot_id)

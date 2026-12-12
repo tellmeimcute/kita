@@ -14,8 +14,7 @@ from interfaces import (
     BotResolverProtocol,
     UnitOfWorkProtocol,
     UserBotRepositoryProtocol,
-    UserBotServiceProtocol,
-    UserProfileServiceProtocol,
+    UserProfileRepositoryProtocol,
 )
 from services.bots import BotCache
 from usecases import (
@@ -40,7 +39,7 @@ from ..scaffold import (
 @dataclass(frozen=True)
 class BaseContext:
     uow: UnitOfWorkProtocol
-    userbot_service: UserBotServiceProtocol
+    userbot_repo: UserBotRepositoryProtocol
     resolver: BotResolverProtocol
     cache: BotCache
     session_maker: async_sessionmaker[AsyncSession]
@@ -49,7 +48,6 @@ class BaseContext:
 @dataclass(frozen=True)
 class UserBotTestContext(BaseContext):
     register: UserBotRegisterUseCase
-    userbot_repo: UserBotRepositoryProtocol
     owner_id: int
     raw_token: str
 
@@ -63,7 +61,7 @@ class ManagementContext(BaseContext):
     activate: UserbotActivateUseCase
     deactivate: UserbotDeactivateUseCase
     user_repo: UserRepository
-    profile_service: UserProfileServiceProtocol
+    profile_repo: UserProfileRepositoryProtocol
     set_webhook: AsyncMock
     remove_webhook: AsyncMock
     owner: UserDTO
@@ -87,7 +85,6 @@ async def userbot_test_context(
     return UserBotTestContext(
         uow=uow,
         register=await request_container.get(UserBotRegisterUseCase),
-        userbot_service=await request_container.get(UserBotServiceProtocol),
         userbot_repo=await request_container.get(UserBotRepositoryProtocol),
         resolver=bots.resolver,
         cache=bots.cache,
@@ -106,8 +103,8 @@ async def management_context(
 ) -> ManagementContext:
     uow = await request_container.get(UnitOfWorkProtocol)
     user_repo = await request_container.get(UserRepository)
-    userbot_service = await request_container.get(UserBotServiceProtocol)
-    profile_service = await request_container.get(UserProfileServiceProtocol)
+    userbot_repo = await request_container.get(UserBotRepositoryProtocol)
+    profile_repo = await request_container.get(UserProfileRepositoryProtocol)
 
     # the webhook update types normaly come from the userbot dispatcher at startup
     dispatcher_state = await request_container.get(UserbotDispatcherState)
@@ -119,7 +116,7 @@ async def management_context(
         await user_repo.create(owner)
         await user_repo.create(stranger)
 
-    await seed_userbot(uow, userbot_service, owner_id=owner.user_id)
+    await seed_userbot(uow, userbot_repo, owner_id=owner.user_id)
 
     return ManagementContext(
         uow=uow,
@@ -129,9 +126,9 @@ async def management_context(
         demote_admins=await request_container.get(UserbotDemoteAdminsUseCase),
         activate=await request_container.get(UserbotActivateUseCase),
         deactivate=await request_container.get(UserbotDeactivateUseCase),
-        userbot_service=userbot_service,
+        userbot_repo=userbot_repo,
         user_repo=user_repo,
-        profile_service=profile_service,
+        profile_repo=profile_repo,
         set_webhook=webhook_service.set_webhook,
         remove_webhook=webhook_service.remove_webhook,
         resolver=bots.resolver,

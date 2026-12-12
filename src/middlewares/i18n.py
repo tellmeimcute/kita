@@ -10,7 +10,7 @@ from loguru import logger
 
 from core.consts import DISHKA_CONTAINER_KEY
 from database.dto import UserDTO
-from interfaces import UnitOfWorkProtocol, UserServiceProtocol
+from interfaces import UnitOfWorkProtocol, UserRepositoryProtocol
 
 from .base import KitaMiddleware
 
@@ -41,9 +41,9 @@ class KitaI18nMiddleware(KitaMiddleware):
             return None
 
         uow = await container.get(UnitOfWorkProtocol)
-        user_service = await container.get(UserServiceProtocol)
+        user_repo = await container.get(UserRepositoryProtocol)
         async with uow.transaction():
-            return await user_service.get(aiogram_user.id)
+            return await user_repo.get_by_id(aiogram_user.id)
 
     async def get_locale(self, data: dict[str, Any]) -> str:
         user_dto = await self.get_user_dto(data)

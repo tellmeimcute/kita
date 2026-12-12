@@ -28,7 +28,7 @@ async def test_stores_emoji(
     result = await ctx.update_emoji.execute(ctx.owner, BOT_ID, EMOJI)
 
     assert result.post_emoji == EMOJI
-    stored = await ctx.userbot_service.get(BOT_ID)
+    stored = await ctx.userbot_repo.get(BOT_ID)
     assert stored.post_emoji == EMOJI
     assert await stored_emoji(ctx) == EMOJI
 
@@ -71,7 +71,7 @@ async def test_userbot_not_found(management_context: ManagementContext):
 async def test_banned_userbot(management_context: ManagementContext):
     ctx = management_context
     async with ctx.uow.transaction():
-        await ctx.userbot_service.update(BOT_ID, banned=True)
+        await ctx.userbot_repo.update(BOT_ID, banned=True)
 
     with pytest.raises(UserbotBanned):
         await ctx.update_emoji.execute(ctx.owner, BOT_ID, EMOJI)

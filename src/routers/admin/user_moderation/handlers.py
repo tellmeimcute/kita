@@ -12,8 +12,8 @@ from core.schemas import IDCommand
 from database.dto import UserDTO
 from interfaces import (
     UnitOfWorkProtocol,
-    UserProfileServiceProtocol,
-    UserServiceProtocol,
+    UserProfileRepositoryProtocol,
+    UserRepositoryProtocol,
 )
 from ui.state_groups import ModerationMenuSG
 from usecases import (
@@ -56,14 +56,14 @@ async def select_user(
     message_input: MessageInput,
     manager: DialogManager,
     uow: FromDishka[UnitOfWorkProtocol],
-    user_service: FromDishka[UserServiceProtocol],
-    user_profile_service: FromDishka[UserProfileServiceProtocol],
+    user_repo: FromDishka[UserRepositoryProtocol],
+    profile_repo: FromDishka[UserProfileRepositoryProtocol],
 ):
     try:
         id_command = IDCommand(target_id=message.text or "")
         async with uow.transaction():
-            target_dto = await user_service.get(id_command.target_id)
-            target_profile = await user_profile_service.get(id_command.target_id)
+            target_dto = await user_repo.get_by_id(id_command.target_id)
+            target_profile = await profile_repo.get_by_id(id_command.target_id)
     except ValidationError:
         target_dto = None
         target_profile = None
@@ -141,7 +141,7 @@ async def message_to_user(
     message_input: MessageInput,
     manager: DialogManager,
     uow: FromDishka[UnitOfWorkProtocol],
-    user_service: FromDishka[UserServiceProtocol],
+    user_repo: FromDishka[UserRepositoryProtocol],
     message_user_usecase: FromDishka[MessageUserUseCase],
 ):
     user_dto: UserDTO = manager.middleware_data["user_dto"]
@@ -152,7 +152,7 @@ async def message_to_user(
     await manager.switch_to(ModerationMenuSG.user_moderation, show_mode=ShowMode.DELETE_AND_SEND)
 
     async with uow.transaction():
-        target_dto = await user_service.get(int(user_id))
+        target_dto = await user_repo.get_by_id(int(user_id))
 
     if target_dto is None:
         return

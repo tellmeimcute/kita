@@ -23,9 +23,9 @@ from interfaces import (
     BotResolverProtocol,
     MessageNotifierProtocol,
     UnitOfWorkProtocol,
-    UserBotServiceProtocol,
-    UserProfileServiceProtocol,
-    UserServiceProtocol,
+    UserBotRepositoryProtocol,
+    UserProfileRepositoryProtocol,
+    UserRepositoryProtocol,
     WebhookServiceProtocol,
 )
 
@@ -33,11 +33,11 @@ from interfaces import (
 async def on_user_block_bot(
     event: ChatMemberUpdated,
     uow: FromDishka[UnitOfWorkProtocol],
-    user_profile_service: FromDishka[UserProfileServiceProtocol],
+    profile_repo: FromDishka[UserProfileRepositoryProtocol],
 ):
     user_id = event.from_user.id
     async with uow.transaction():
-        await user_profile_service.update(user_id, is_bot_blocked=True)
+        await profile_repo.update(user_id, is_bot_blocked=True)
 
     logger.info("UserID {} blocked the bot.", user_id)
 
@@ -46,8 +46,8 @@ async def on_userbot_demoted(
     event: ChatMemberUpdated,
     userbot_dto: UserBotDTO,
     uow: FromDishka[UnitOfWorkProtocol],
-    user_service: FromDishka[UserServiceProtocol],
-    userbot_service: FromDishka[UserBotServiceProtocol],
+    user_repo: FromDishka[UserRepositoryProtocol],
+    userbot_repo: FromDishka[UserBotRepositoryProtocol],
     bot_context: FromDishka[BotContextProtocol],
     bot_resolver: FromDishka[BotResolverProtocol],
     webhook_service: FromDishka[WebhookServiceProtocol],
@@ -72,8 +72,8 @@ async def on_userbot_demoted(
         return
 
     async with uow.transaction():
-        await userbot_service.deactivate(bot.id)
-        owner_dto = await user_service.get(userbot_dto.owner_id)
+        await userbot_repo.deactivate(bot.id)
+        owner_dto = await user_repo.get_by_id(userbot_dto.owner_id)
 
     if owner_dto is None:  # pragma: no cover - the owner exists: it registered the bot
         raise RuntimeError(f"Owner {userbot_dto.owner_id} of an active userbot is missing")
@@ -127,7 +127,7 @@ async def on_unknown_intent_or_state(
 async def userbot_token_invalid(
     event: ErrorEvent,
     uow: FromDishka[UnitOfWorkProtocol],
-    userbot_service: FromDishka[UserBotServiceProtocol],
+    userbot_repo: FromDishka[UserBotRepositoryProtocol],
     bot_context: FromDishka[BotContextProtocol],
     bot_resolver: FromDishka[BotResolverProtocol],
 ):
@@ -136,7 +136,7 @@ async def userbot_token_invalid(
         raise RuntimeError("Error event arrived without a bot context")
 
     async with uow.transaction():
-        await userbot_service.deactivate(bot.id)
+        await userbot_repo.deactivate(bot.id)
 
     bot_resolver.remove(bot.id)
 

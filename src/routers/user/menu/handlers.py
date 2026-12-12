@@ -12,7 +12,7 @@ from database.dto import UserDTO, UserProfileDTO
 from interfaces import (
     MessageNotifierProtocol,
     UnitOfWorkProtocol,
-    UserProfileServiceProtocol,
+    UserProfileRepositoryProtocol,
 )
 from routers.shared_handlers import language_selected
 from ui.state_groups import UserMenuSG
@@ -28,13 +28,13 @@ async def prefer_anon_toggle(
     button: Button,
     manager: DialogManager,
     uow: FromDishka[UnitOfWorkProtocol],
-    user_profile_service: FromDishka[UserProfileServiceProtocol],
+    profile_repo: FromDishka[UserProfileRepositoryProtocol],
 ):
     profile_dto: UserProfileDTO = manager.middleware_data["profile_dto"]
 
     profile_dto.prefer_anonymous = not profile_dto.prefer_anonymous
     async with uow.transaction():
-        await user_profile_service.save(profile_dto)
+        await profile_repo.save(profile_dto)
 
     await callback.answer(text="Success")
     await manager.switch_to(UserMenuSG.settings)
