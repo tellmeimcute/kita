@@ -60,7 +60,7 @@ class SuggestionViewer(BotMixin):
             return SuggestionFullDTO.model_validate(raw)
         return None
 
-    async def return_to_menu(self, manager: DialogManager, user_dto: UserDTO):
+    async def return_to_menu(self, manager: DialogManager, user_dto: UserDTO) -> None:
         await self.fsm.clear()
         await self.msg_notifier.send_text(
             user_dto, "suggestion_no_active", kb=ReplyKeyboardRemove()

@@ -128,7 +128,7 @@ class SuggestionNotifier(NotifierUtilsMixin, BaseService):
         i18n_key: str,
         i18n_kwargs: dict,
         dto: SuggestionFullDTO,
-    ):
+    ) -> Message | list[Message]:
         if dto.render_type == RenderType.MESSAGE:
             return await self.msg_notifier.send_text(target_id, i18n_key, i18n_kwargs)
         if dto.render_type == RenderType.MEDIAGROUP:
@@ -140,7 +140,7 @@ class SuggestionNotifier(NotifierUtilsMixin, BaseService):
         self,
         target: SendTarget,
         dto: SuggestionFullDTO,
-    ):
+    ) -> Message | list[Message]:
         target_id = self._parse_target_id(target)
 
         i18n_key = "channel_post_message"
@@ -152,7 +152,7 @@ class SuggestionNotifier(NotifierUtilsMixin, BaseService):
         self,
         admin: SendTarget,
         dto: SuggestionFullDTO,
-    ):
+    ) -> Message | list[Message]:
         target_id = self._parse_target_id(admin)
 
         msg = await self.send_suggestion(admin, dto)

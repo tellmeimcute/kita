@@ -57,12 +57,12 @@ class UnitOfWork:
 
         logger.debug("Transaction close")
 
-    async def commit(self):
+    async def commit(self) -> None:
         await self._session.commit()
         await self._journal.flush()
         logger.debug("Transaction committed")
 
-    async def rollback(self):
+    async def rollback(self) -> None:
         await self._session.rollback()
         self._journal.discard()
         self._events.discard()
