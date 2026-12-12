@@ -36,7 +36,7 @@ from usecases import (
 )
 
 from ..concurrency import run_in_parallel
-from ..conftest import SuggestionServiceContext, UserTestContext
+from ..conftest import SuggestionTestContext, UserTestContext
 from ..scaffold import (
     BOT_ID,
     BotStack,
@@ -53,14 +53,13 @@ async def moderate(request_container: AsyncContainer) -> ModerateSuggestionUseCa
 
 @pytest.fixture
 async def pending_suggestion(
-    suggestion_context: SuggestionServiceContext,
+    suggestion_context: SuggestionTestContext,
     make_tg_message: Callable[..., Message],
     event_recorder: EventRecorder,
 ) -> SuggestionFullDTO:
-    async with suggestion_context.uow.transaction():
-        created = await suggestion_context.suggestion_service.create(
-            suggestion_context.author, [make_tg_message(text="moderate me")]
-        )
+    created = await suggestion_context.submit.execute(
+        suggestion_context.author, [make_tg_message(text="moderate me")]
+    )
 
     event_recorder.reset()
 

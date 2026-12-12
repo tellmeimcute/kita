@@ -2,7 +2,7 @@ from collections.abc import Sequence
 from typing import Any, Protocol
 
 from aiogram import Bot
-from aiogram.types import Message, WebhookInfo
+from aiogram.types import WebhookInfo
 from aiogram_dialog import DialogManager
 
 from core.schemas.objects import UserStats
@@ -26,10 +26,6 @@ class SuggestionServiceProtocol(Protocol):
     async def get_active_by_id(self, suggestion_id: int) -> SuggestionFullDTO | None:
         """Returns the suggestion only while it is pending, None → missing or verdict exists."""
         ...
-
-    async def create(
-        self, author_dto: UserDTO, album: Sequence[Message], anonymous: bool = False
-    ) -> SuggestionFullDTO: ...
 
     async def update(self, suggestion_dto: SuggestionBaseDTO) -> None: ...
 
@@ -57,7 +53,7 @@ class SuggestionViewerProtocol(Protocol):
 
     async def get_current(self) -> SuggestionFullDTO | None: ...
 
-    async def return_to_menu(self, manager: DialogManager, user_dto: UserDTO): ...
+    async def return_to_menu(self, manager: DialogManager, user_dto: UserDTO) -> None: ...
 
 
 class BroadcastServiceProtocol(Protocol):

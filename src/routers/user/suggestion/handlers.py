@@ -6,8 +6,7 @@ from dishka.integrations.aiogram_dialog import inject
 
 from core.exceptions import UnsupportedPayload
 from database.dto import UserDTO, UserProfileDTO
-from events import SuggestionCreated
-from interfaces import EventBusProtocol, SuggestionServiceProtocol, UnitOfWorkProtocol
+from usecases import SubmitSuggestionUseCase
 
 
 @inject
@@ -15,9 +14,7 @@ async def on_album_received(
     message: Message,
     message_input: MessageInput,
     manager: DialogManager,
-    uow: FromDishka[UnitOfWorkProtocol],
-    suggestion_service: FromDishka[SuggestionServiceProtocol],
-    events: FromDishka[EventBusProtocol],
+    submit_suggestion: FromDishka[SubmitSuggestionUseCase],
 ):
     user_dto: UserDTO = manager.middleware_data["user_dto"]
     profile_dto: UserProfileDTO = manager.middleware_data["profile_dto"]
@@ -26,18 +23,12 @@ async def on_album_received(
     if not album:
         album = [message]
 
-    bot = message.bot
-    if bot is None:  # pragma: no cover - aiogram always binds the bot to the event
-        return
-
     try:
-        async with uow.transaction():
-            suggestion_dto = await suggestion_service.create(
-                user_dto,
-                album,
-                anonymous=profile_dto.prefer_anonymous,
-            )
-            await events.publish(SuggestionCreated(bot_id=bot.id, suggestion_id=suggestion_dto.id))
+        await submit_suggestion.execute(
+            user_dto,
+            album,
+            anonymous=profile_dto.prefer_anonymous,
+        )
     except UnsupportedPayload:
         manager.dialog_data["something_wrong"] = "suggestion_error_media"
         return

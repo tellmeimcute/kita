@@ -11,6 +11,7 @@ from usecases import (
     RecoverStaleBroadcastsUseCase,
     RunBroadcastUseCase,
     StartBroadcastUseCase,
+    SubmitSuggestionUseCase,
     UserbotActivateUseCase,
     UserbotDeactivateUseCase,
     UserbotDemoteAdminsUseCase,
@@ -27,6 +28,7 @@ class UseCaseProvider(Provider):
     scope = Scope.REQUEST
 
     moderate_suggestion = provide(ModerateSuggestionUseCase)
+    submit_suggestion = provide(SubmitSuggestionUseCase)
     ban_user = provide(BanUserUseCase)
     promote_user = provide(PromoteUserUseCase)
     demote_user = provide(DemoteUserUseCase)

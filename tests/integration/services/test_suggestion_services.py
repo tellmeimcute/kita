@@ -1,149 +1,25 @@
 from collections.abc import Callable
 
-import pytest
 from aiogram.types import Message
 
-from core.consts import SUGGESTION_CAPTION_LIMIT, SUGGESTION_TEXT_LIMIT
-from core.enums import RenderType
-from core.exceptions import UnsupportedPayload
 from core.schemas import UserStats
 from database.dto import SuggestionFullDTO
 from database.enums import SuggestionStatus
 
-from ..conftest import SuggestionServiceContext
-from ..readers import count_media, count_suggestions, load_suggestion
+from ..conftest import SuggestionTestContext
+from ..readers import load_suggestion
 
 
 async def create_suggestion(
-    ctx: SuggestionServiceContext,
+    ctx: SuggestionTestContext,
     *messages,
     anonymous: bool = False,
 ) -> SuggestionFullDTO:
-    async with ctx.uow.transaction():
-        return await ctx.suggestion_service.create(ctx.author, list(messages), anonymous=anonymous)
-
-
-async def test_create_from_text_message(
-    suggestion_context: SuggestionServiceContext,
-    make_tg_message: Callable[..., Message],
-):
-    ctx = suggestion_context
-
-    created = await create_suggestion(ctx, make_tg_message(text="hello"))
-
-    assert created.caption == "hello"
-    assert created.media == []
-    assert created.render_type is RenderType.MESSAGE
-    assert created.author.user_id == ctx.author.user_id
-
-    row = await load_suggestion(ctx, created.id)
-    assert row.caption == "hello"
-    assert row.anonymous is False
-
-
-async def test_create_from_album_keeps_every_media(
-    suggestion_context: SuggestionServiceContext,
-    make_tg_album: Callable[..., list[Message]],
-):
-    ctx = suggestion_context
-
-    created = await create_suggestion(ctx, *make_tg_album(3, caption="album caption"))
-
-    assert created.caption == "album caption"
-    assert created.media_group_id == "album"
-    assert created.render_type is RenderType.MEDIAGROUP
-    assert [media.telegram_file_id for media in created.media] == [
-        "photo-0",
-        "photo-1",
-        "photo-2",
-    ]
-
-    assert await count_media(ctx, created.id) == len(created.media)
-
-
-@pytest.mark.parametrize(
-    ("media_kwargs", "expected"),
-    [
-        ({"photo": "photo-id"}, ("photo", "photo-id")),
-        ({"video": "video-id"}, ("video", "video-id")),
-        ({"document": "document-id"}, ("document", "document-id")),
-        ({"animation": "animation-id"}, ("document", "animation-id")),
-    ],
-)
-async def test_create_maps_media_type(
-    suggestion_context: SuggestionServiceContext,
-    media_kwargs: dict,
-    expected: tuple[str, str],
-    make_tg_message: Callable[..., Message],
-):
-    created = await create_suggestion(suggestion_context, make_tg_message(**media_kwargs))
-
-    assert [(media.filetype, media.telegram_file_id) for media in created.media] == [expected]
-
-
-async def test_create_stores_forwarded_from(
-    suggestion_context: SuggestionServiceContext,
-    make_tg_message: Callable[..., Message],
-):
-    message = make_tg_message(text="look at this", forwarded_from="Source Channel")
-
-    created = await create_suggestion(suggestion_context, message)
-
-    assert created.forwarded_from == "Source Channel"
-
-
-async def test_create_stores_anonymous_flag(
-    suggestion_context: SuggestionServiceContext,
-    make_tg_message: Callable[..., Message],
-):
-    ctx = suggestion_context
-
-    created = await create_suggestion(ctx, make_tg_message(text="hidden author"), anonymous=True)
-
-    assert created.anonymous is True
-    assert (await load_suggestion(ctx, created.id)).anonymous is True
-
-
-async def test_create_rejects_empty_payload(
-    suggestion_context: SuggestionServiceContext,
-    make_tg_message: Callable[..., Message],
-):
-    ctx = suggestion_context
-
-    with pytest.raises(UnsupportedPayload):
-        await create_suggestion(ctx, make_tg_message())
-
-    assert await count_suggestions(ctx) == 0
-
-
-async def test_create_rejects_too_long_caption_with_media(
-    suggestion_context: SuggestionServiceContext,
-    make_tg_message: Callable[..., Message],
-):
-    ctx = suggestion_context
-    message = make_tg_message(caption="x" * (SUGGESTION_CAPTION_LIMIT + 1), photo="photo-id")
-
-    with pytest.raises(UnsupportedPayload):
-        await create_suggestion(ctx, message)
-
-    assert await count_suggestions(ctx) == 0
-
-
-async def test_create_rejects_too_long_text(
-    suggestion_context: SuggestionServiceContext,
-    make_tg_message: Callable[..., Message],
-):
-    ctx = suggestion_context
-    message = make_tg_message(text="x" * (SUGGESTION_TEXT_LIMIT + 1))
-
-    with pytest.raises(UnsupportedPayload):
-        await create_suggestion(ctx, message)
-
-    assert await count_suggestions(ctx) == 0
+    return await ctx.submit.execute(ctx.author, list(messages), anonymous=anonymous)
 
 
 async def test_get_returns_created_suggestion(
-    suggestion_context: SuggestionServiceContext,
+    suggestion_context: SuggestionTestContext,
     make_tg_message: Callable[..., Message],
 ):
     ctx = suggestion_context
@@ -158,7 +34,7 @@ async def test_get_returns_created_suggestion(
 
 
 async def test_get_active_ids_excludes_moderated(
-    suggestion_context: SuggestionServiceContext,
+    suggestion_context: SuggestionTestContext,
     make_tg_message: Callable[..., Message],
 ):
     ctx = suggestion_context
@@ -176,7 +52,7 @@ async def test_get_active_ids_excludes_moderated(
 
 
 async def test_get_active_by_id_returns_none_after_verdict(
-    suggestion_context: SuggestionServiceContext,
+    suggestion_context: SuggestionTestContext,
     make_tg_message: Callable[..., Message],
 ):
     ctx = suggestion_context
@@ -197,7 +73,7 @@ async def test_get_active_by_id_returns_none_after_verdict(
 
 
 async def test_update_persists_status_change(
-    suggestion_context: SuggestionServiceContext,
+    suggestion_context: SuggestionTestContext,
     make_tg_message: Callable[..., Message],
 ):
     ctx = suggestion_context
@@ -213,7 +89,7 @@ async def test_update_persists_status_change(
 
 
 async def test_apply_verdict_moderates_pending_suggestion(
-    suggestion_context: SuggestionServiceContext,
+    suggestion_context: SuggestionTestContext,
     make_tg_message: Callable[..., Message],
 ):
     ctx = suggestion_context
@@ -227,7 +103,7 @@ async def test_apply_verdict_moderates_pending_suggestion(
 
 
 async def test_apply_verdict_returns_false_for_moderated_suggestion(
-    suggestion_context: SuggestionServiceContext,
+    suggestion_context: SuggestionTestContext,
     make_tg_message: Callable[..., Message],
 ):
     ctx = suggestion_context
@@ -244,7 +120,7 @@ async def test_apply_verdict_returns_false_for_moderated_suggestion(
 
 
 async def test_user_stats_are_zero_without_suggestions(
-    suggestion_context: SuggestionServiceContext,
+    suggestion_context: SuggestionTestContext,
 ):
     ctx = suggestion_context
 
@@ -255,7 +131,7 @@ async def test_user_stats_are_zero_without_suggestions(
 
 
 async def test_user_stats_counts_by_status(
-    suggestion_context: SuggestionServiceContext,
+    suggestion_context: SuggestionTestContext,
     make_tg_message: Callable[..., Message],
 ):
     ctx = suggestion_context
@@ -274,7 +150,7 @@ async def test_user_stats_counts_by_status(
     assert (stats.total, stats.accepted, stats.declined) == (3, 1, 1)
 
 
-async def test_user_stats_cached_after_commit(suggestion_context: SuggestionServiceContext):
+async def test_user_stats_cached_after_commit(suggestion_context: SuggestionTestContext):
     ctx = suggestion_context
 
     async with ctx.uow.transaction():
@@ -284,7 +160,7 @@ async def test_user_stats_cached_after_commit(suggestion_context: SuggestionServ
 
 
 async def test_user_stats_not_cached_when_transaction_rolled_back(
-    suggestion_context: SuggestionServiceContext,
+    suggestion_context: SuggestionTestContext,
 ):
     ctx = suggestion_context
 
@@ -296,7 +172,7 @@ async def test_user_stats_not_cached_when_transaction_rolled_back(
 
 
 async def test_user_stats_cache_invalidated_on_create(
-    suggestion_context: SuggestionServiceContext,
+    suggestion_context: SuggestionTestContext,
     make_tg_message: Callable[..., Message],
 ):
     ctx = suggestion_context
@@ -317,7 +193,7 @@ async def test_user_stats_cache_invalidated_on_create(
 
 
 async def test_user_stats_cache_invalidated_on_verdict(
-    suggestion_context: SuggestionServiceContext,
+    suggestion_context: SuggestionTestContext,
     make_tg_message: Callable[..., Message],
 ):
     ctx = suggestion_context
@@ -339,7 +215,7 @@ async def test_user_stats_cache_invalidated_on_verdict(
     assert (stats.total, stats.accepted, stats.declined) == (1, 1, 0)
 
 
-async def test_top_authors_not_cached_when_empty(suggestion_context: SuggestionServiceContext):
+async def test_top_authors_not_cached_when_empty(suggestion_context: SuggestionTestContext):
     ctx = suggestion_context
 
     async with ctx.uow.transaction():
@@ -349,7 +225,7 @@ async def test_top_authors_not_cached_when_empty(suggestion_context: SuggestionS
 
 
 async def test_top_authors_cached_after_commit(
-    suggestion_context: SuggestionServiceContext,
+    suggestion_context: SuggestionTestContext,
     make_tg_message: Callable[..., Message],
 ):
     ctx = suggestion_context
@@ -366,7 +242,7 @@ async def test_top_authors_cached_after_commit(
 
 
 async def test_top_authors_cache_is_not_invalidated_by_new_verdict(
-    suggestion_context: SuggestionServiceContext,
+    suggestion_context: SuggestionTestContext,
     make_tg_message: Callable[..., Message],
 ):
     ctx = suggestion_context

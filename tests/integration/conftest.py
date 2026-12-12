@@ -52,6 +52,7 @@ from interfaces import (
     WebhookServiceProtocol,
 )
 from services.bots import BotCache
+from usecases import SubmitSuggestionUseCase
 
 from .factories import make_tg_message as build_tg_message
 from .scaffold import BotStack, EventRecorder, FakeBotSessions, FakeWebhookService
@@ -248,8 +249,6 @@ def make_tg_album(make_tg_message: Callable[..., Message]) -> Callable[..., list
 
 @dataclass(frozen=True)
 class UserTestContext:
-    """The cached user repositories plus the redis keys they own."""
-
     uow: UnitOfWorkProtocol
     user_repo: UserRepositoryProtocol
     profile_repo: UserProfileRepositoryProtocol
@@ -302,8 +301,9 @@ def aiogram_user(user_test_context: UserTestContext) -> AiogramUser:
 
 
 @dataclass(frozen=True)
-class SuggestionServiceContext:
+class SuggestionTestContext:
     uow: UnitOfWorkProtocol
+    submit: SubmitSuggestionUseCase
     suggestion_service: SuggestionServiceProtocol
     author: UserDTO
     stats_redis: UserStatsRedis
@@ -317,7 +317,7 @@ class SuggestionServiceContext:
 async def suggestion_context(
     request_container: AsyncContainer,
     user_dto_factory: Callable[..., UserDTO],
-) -> SuggestionServiceContext:
+) -> SuggestionTestContext:
     uow = await request_container.get(UnitOfWorkProtocol)
     user_repo = await request_container.get(UserRepository)
     suggestion_repo = cast(
@@ -330,8 +330,9 @@ async def suggestion_context(
     async with uow.transaction():
         await user_repo.create(author)
 
-    return SuggestionServiceContext(
+    return SuggestionTestContext(
         uow=uow,
+        submit=await request_container.get(SubmitSuggestionUseCase),
         suggestion_service=await request_container.get(SuggestionServiceProtocol),
         author=author,
         stats_redis=await request_container.get(UserStatsRedis),

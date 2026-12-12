@@ -9,6 +9,7 @@ from .message_user import MessageUserUseCase
 from .moderate_suggestion import ModerateSuggestionUseCase
 from .register_user import UserRegisterOrUpdateUseCase
 from .role_changers import BanUserUseCase, DemoteUserUseCase, PromoteUserUseCase
+from .submit_suggestion import SubmitSuggestionUseCase
 from .userbot import (
     UserbotActivateUseCase,
     UserbotDeactivateUseCase,
@@ -31,6 +32,7 @@ __all__ = (
     "MessageUserUseCase",
     "ModerateSuggestionUseCase",
     "PromoteUserUseCase",
+    "SubmitSuggestionUseCase",
     "UserRegisterOrUpdateUseCase",
     "UserBotRegisterUseCase",
     "UserbotActivateUseCase",
