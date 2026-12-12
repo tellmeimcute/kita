@@ -97,6 +97,10 @@ class UserProfileRepository(BaseRepository):
         )
         await self._session.execute(stmt)
 
+    async def save(self, dto: UserProfileDTO):
+        if changed := dto.prepare_changed_data():
+            await self.update(dto.user_id, **changed)
+
     async def get_active(self) -> Sequence[UserProfileDTO]:
         stmt = (
             select(UserProfile)

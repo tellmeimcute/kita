@@ -45,6 +45,11 @@ class CachedUserRepository(CachedRepository):
         await self._journal.invalidate(self._redis, self._get_key(user_id))
         return result
 
+    async def save(self, dto: UserDTO):
+        result = await self.repo.save(dto)
+        await self._journal.invalidate(self._redis, self._get_key(dto.user_id))
+        return result
+
     async def create(self, dto: UserDTO):
         result = await self.repo.create(dto)
         await self._journal.invalidate(self._redis, self._get_key(dto.user_id))
