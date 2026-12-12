@@ -16,6 +16,6 @@ class UserbotUpdateEmojiUseCase(UserbotUseCase):
 
         async with self._uow.transaction():
             userbot.post_emoji = emoji
-            await self._userbot_service.save(userbot)
+            await self._userbot_repo.save(userbot)
 
         return userbot

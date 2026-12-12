@@ -83,11 +83,11 @@ class CachedUserProfileRepository(CachedRepository):
     async def get_admins(self) -> Sequence[UserProfileDTO]:
         return await self.repo.get_admins()
 
-    async def demote_admins(self) -> int:
+    async def demote_admins(self) -> Sequence[int]:
         user_ids = await self.repo.demote_admins()
         for user_id in user_ids:
             await self._journal.invalidate(self._redis, self._get_key(user_id))
-        return len(user_ids)
+        return user_ids
 
     async def get_banned(self) -> Sequence[UserProfileDTO]:
         return await self.repo.get_banned()

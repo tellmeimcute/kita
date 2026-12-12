@@ -15,7 +15,7 @@ from database.enums import BroadcastRecipientStatus
 from events import BroadcastFinished
 from interfaces import (
     BotContextProtocol,
-    BroadcastRecipientServiceProtocol,
+    BroadcastRecipientRepositoryProtocol,
     BroadcastServiceProtocol,
     EventBusProtocol,
     UnitOfWorkProtocol,
@@ -33,12 +33,12 @@ class RunBroadcastUseCase(BroadcastUseCaseBase):
         bot_context: BotContextProtocol,
         uow: UnitOfWorkProtocol,
         broadcast_service: BroadcastServiceProtocol,
-        broadcast_recipient_service: BroadcastRecipientServiceProtocol,
+        broadcast_recipient_repo: BroadcastRecipientRepositoryProtocol,
         config: Config,
         deliver: DeliverBroadcastBatchUseCase,
         events: EventBusProtocol,
     ):
-        super().__init__(bot_context, uow, broadcast_service, broadcast_recipient_service)
+        super().__init__(bot_context, uow, broadcast_service, broadcast_recipient_repo)
         self._config = config
         self._deliver = deliver
         self._events = events
@@ -89,7 +89,7 @@ class RunBroadcastUseCase(BroadcastUseCaseBase):
             async with self._uow.transaction():
                 # Lock order: the broadcast row first, then the ledger.
                 owned = await self._broadcasts.heartbeat(broadcast.id, worker_id)
-                await self._recipients.apply_results(results)
+                await self._apply_results(results)
             if not owned:
                 break
 
@@ -110,6 +110,11 @@ class RunBroadcastUseCase(BroadcastUseCaseBase):
         if finished is None:
             logger.warning("Broadcast {} is no longer owned by {}", broadcast.id, worker_id)
         return finished
+
+    async def _apply_results(self, results: Sequence[SendResult]) -> None:
+        applied = await self._recipients.apply_results(results)
+        if applied != len(results):
+            logger.warning("Applied {} of {} delivery results", applied, len(results))
 
     async def _idle_step(
         self,

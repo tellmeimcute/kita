@@ -8,7 +8,7 @@ from interfaces import (
     BotResolverProtocol,
     EventBusProtocol,
     UnitOfWorkProtocol,
-    UserBotServiceProtocol,
+    UserBotRepositoryProtocol,
     WebhookServiceProtocol,
 )
 
@@ -23,12 +23,12 @@ class BaseToggle(UserbotUseCase):
         bot_context: BotContextProtocol,
         resolver: BotResolverProtocol,
         uow: UnitOfWorkProtocol,
-        userbot_service: UserBotServiceProtocol,
+        userbot_repo: UserBotRepositoryProtocol,
         webhook_service: WebhookServiceProtocol,
         userbot_dispatcher: UserbotDispatcherState,
         events: EventBusProtocol,
     ):
-        super().__init__(bot_context, uow, userbot_service)
+        super().__init__(bot_context, uow, userbot_repo)
         self._resolver = resolver
         self._webhook_service = webhook_service
         self._userbot_dispatcher = userbot_dispatcher
@@ -39,7 +39,7 @@ class BaseToggle(UserbotUseCase):
 
     async def activate(self, bot: Bot, userbot: UserBotDTO) -> UserBotDTO:
         async with self._uow.transaction():
-            activated = await self._userbot_service.activate(userbot.bot_id)
+            activated = await self._userbot_repo.activate(userbot.bot_id)
 
         if activated is None:
             return userbot
@@ -62,7 +62,7 @@ class BaseToggle(UserbotUseCase):
         await self._webhook_service.remove_webhook(bot)
 
         async with self._uow.transaction():
-            deactivated = await self._userbot_service.deactivate(userbot.bot_id)
+            deactivated = await self._userbot_repo.deactivate(userbot.bot_id)
 
         self._resolver.remove(userbot.bot_id)
 

@@ -23,47 +23,45 @@ def make_userbot(*, owner_id: int, banned: bool = False) -> UserBotDTO:
 
 
 @pytest.fixture
-def userbot_service():
+def userbot_repo():
     return MagicMock(get=AsyncMock())
 
 
 @pytest.fixture
-def use_case(mock_bot_context, userbot_service) -> UserbotUseCase:
+def use_case(mock_bot_context, userbot_repo) -> UserbotUseCase:
     uow = MagicMock()
     uow.transaction = MagicMock(return_value=AsyncMock())
 
-    return UserbotUseCase(mock_bot_context, uow, userbot_service)
+    return UserbotUseCase(mock_bot_context, uow, userbot_repo)
 
 
 class TestUserbotUseCase:
-    async def test_owner_gets_userbot(self, use_case, userbot_service, test_user_dto: UserDTO):
+    async def test_owner_gets_userbot(self, use_case, userbot_repo, test_user_dto: UserDTO):
         userbot = make_userbot(owner_id=test_user_dto.user_id)
-        userbot_service.get.return_value = userbot
+        userbot_repo.get.return_value = userbot
 
         result = await use_case._fetch_userbot(test_user_dto, USERBOT_ID)
 
         assert result is userbot
-        userbot_service.get.assert_awaited_once_with(USERBOT_ID)
+        userbot_repo.get.assert_awaited_once_with(USERBOT_ID)
 
-    async def test_missing_userbot(self, use_case, userbot_service, test_user_dto: UserDTO):
-        userbot_service.get.return_value = None
+    async def test_missing_userbot(self, use_case, userbot_repo, test_user_dto: UserDTO):
+        userbot_repo.get.return_value = None
 
         with pytest.raises(UserbotNotFoundError):
             await use_case._fetch_userbot(test_user_dto, USERBOT_ID)
 
     async def test_foreign_userbot(
-        self, use_case, userbot_service, test_user_dto: UserDTO, user_dto_factory
+        self, use_case, userbot_repo, test_user_dto: UserDTO, user_dto_factory
     ):
         stranger = user_dto_factory()
-        userbot_service.get.return_value = make_userbot(owner_id=stranger.user_id)
+        userbot_repo.get.return_value = make_userbot(owner_id=stranger.user_id)
 
         with pytest.raises(UserbotNotFoundError):
             await use_case._fetch_userbot(test_user_dto, USERBOT_ID)
 
-    async def test_banned_userbot(self, use_case, userbot_service, test_user_dto: UserDTO):
-        userbot_service.get.return_value = make_userbot(
-            owner_id=test_user_dto.user_id, banned=True
-        )
+    async def test_banned_userbot(self, use_case, userbot_repo, test_user_dto: UserDTO):
+        userbot_repo.get.return_value = make_userbot(owner_id=test_user_dto.user_id, banned=True)
 
         with pytest.raises(UserbotBanned):
             await use_case._fetch_userbot(test_user_dto, USERBOT_ID)

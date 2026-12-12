@@ -1,5 +1,4 @@
 from collections.abc import Callable
-from typing import cast
 
 import pytest
 from aiogram.types import Message
@@ -27,10 +26,7 @@ from interfaces import (
     SuggestionRepositoryProtocol,
     SuggestionServiceProtocol,
     UnitOfWorkProtocol,
-    UserProfileRepositoryProtocol,
 )
-from services.user import UserService
-from services.user_profile import UserProfileService
 from usecases import (
     BanUserUseCase,
     DemoteUserUseCase,
@@ -149,11 +145,8 @@ async def test_concurrent_first_updates_publish_each_event_once(
         return UserRegisterOrUpdateUseCase(
             bot_context=bots.context,
             i18n=i18n,
-            user_service=UserService(UserRepository(session, bots.context), bots.context),
-            profile_service=UserProfileService(
-                cast(UserProfileRepositoryProtocol, UserProfileRepository(session, bots.context)),
-                bots.context,
-            ),
+            user_repo=UserRepository(session, bots.context),
+            profile_repo=UserProfileRepository(session, bots.context),
             events=EventBus(ListenerRegistry(recorder.listeners()), NoListenerResolver()),
         )
 
@@ -179,7 +172,7 @@ async def promote(
 ) -> PromoteUserUseCase:
     return PromoteUserUseCase(
         uow=user_test_context.uow,
-        user_profile_service=user_test_context.profile_service,
+        user_profile_repo=user_test_context.profile_repo,
         userbot=make_userbot_dto(owner_id=user_test_context.test_user_dto.user_id),
     )
 
@@ -190,7 +183,7 @@ async def demote(
 ) -> DemoteUserUseCase:
     return DemoteUserUseCase(
         uow=user_test_context.uow,
-        user_profile_service=user_test_context.profile_service,
+        user_profile_repo=user_test_context.profile_repo,
         userbot=make_userbot_dto(owner_id=user_test_context.test_user_dto.user_id),
     )
 
@@ -203,7 +196,7 @@ async def ban_user(
 ) -> BanUserUseCase:
     return BanUserUseCase(
         uow=user_test_context.uow,
-        user_profile_service=user_test_context.profile_service,
+        user_profile_repo=user_test_context.profile_repo,
         suggestion_service=await request_container.get(SuggestionServiceProtocol),
         userbot=make_userbot_dto(owner_id=user_test_context.test_user_dto.user_id),
         events=await request_container.get(EventBusProtocol),

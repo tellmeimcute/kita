@@ -5,7 +5,7 @@ from interfaces import (
     EventBusProtocol,
     SuggestionServiceProtocol,
     UnitOfWorkProtocol,
-    UserProfileServiceProtocol,
+    UserProfileRepositoryProtocol,
 )
 
 from .role_change import RoleChangeUseCase
@@ -21,12 +21,12 @@ class BanUserUseCase(RoleChangeUseCase):
     def __init__(
         self,
         uow: UnitOfWorkProtocol,
-        user_profile_service: UserProfileServiceProtocol,
+        user_profile_repo: UserProfileRepositoryProtocol,
         suggestion_service: SuggestionServiceProtocol,
         userbot: UserBotDTO,
         events: EventBusProtocol,
     ):
-        super().__init__(uow, user_profile_service, userbot)
+        super().__init__(uow, user_profile_repo, userbot)
 
         self._suggestions = suggestion_service
         self._events = events

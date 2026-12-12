@@ -31,6 +31,7 @@ class UserTestContext:
     uow: UnitOfWorkProtocol
     user_service: UserServiceProtocol
     profile_service: UserProfileServiceProtocol
+    profile_repo: UserProfileRepositoryProtocol
     user_redis: UserRedis
     profile_redis: UserProfileRedis
     test_user_dto: UserDTO
@@ -58,6 +59,7 @@ async def user_test_context(
         uow=uow,
         user_service=await request_container.get(UserServiceProtocol),
         profile_service=await request_container.get(UserProfileServiceProtocol),
+        profile_repo=profile_repo,
         user_redis=await request_container.get(UserRedis),
         profile_redis=await request_container.get(UserProfileRedis),
         test_user_dto=test_user_dto,

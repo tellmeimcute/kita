@@ -3,7 +3,7 @@ from typing import ClassVar
 from core.exceptions import UserImmuneError
 from database.dto import UserBotDTO, UserDTO, UserProfileDTO
 from database.enums import UserRole
-from interfaces import UnitOfWorkProtocol, UserProfileServiceProtocol
+from interfaces import UnitOfWorkProtocol, UserProfileRepositoryProtocol
 
 
 class RoleChangeUseCase:
@@ -16,11 +16,11 @@ class RoleChangeUseCase:
     def __init__(
         self,
         uow: UnitOfWorkProtocol,
-        user_profile_service: UserProfileServiceProtocol,
+        user_profile_repo: UserProfileRepositoryProtocol,
         userbot: UserBotDTO,
     ):
         self._uow = uow
-        self._profiles = user_profile_service
+        self._profiles = user_profile_repo
         self._userbot = userbot
 
     async def execute(self, target_id: int, caller: UserDTO) -> UserProfileDTO:

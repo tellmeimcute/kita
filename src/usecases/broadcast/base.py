@@ -1,6 +1,6 @@
 from interfaces import (
     BotContextProtocol,
-    BroadcastRecipientServiceProtocol,
+    BroadcastRecipientRepositoryProtocol,
     BroadcastServiceProtocol,
     UnitOfWorkProtocol,
 )
@@ -15,9 +15,9 @@ class BroadcastUseCaseBase(BotMixin):
         bot_context: BotContextProtocol,
         uow: UnitOfWorkProtocol,
         broadcast_service: BroadcastServiceProtocol,
-        broadcast_recipient_service: BroadcastRecipientServiceProtocol,
+        broadcast_recipient_repo: BroadcastRecipientRepositoryProtocol,
     ):
         super().__init__(bot_context)
         self._uow = uow
         self._broadcasts = broadcast_service
-        self._recipients = broadcast_recipient_service
+        self._recipients = broadcast_recipient_repo

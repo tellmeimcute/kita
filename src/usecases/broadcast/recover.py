@@ -3,7 +3,7 @@ from loguru import logger
 from events import BroadcastStarted
 from interfaces import (
     BotContextProtocol,
-    BroadcastRecipientServiceProtocol,
+    BroadcastRecipientRepositoryProtocol,
     BroadcastServiceProtocol,
     EventBusProtocol,
     UnitOfWorkProtocol,
@@ -20,10 +20,10 @@ class RecoverStaleBroadcastsUseCase(BroadcastUseCaseBase):
         bot_context: BotContextProtocol,
         uow: UnitOfWorkProtocol,
         broadcast_service: BroadcastServiceProtocol,
-        broadcast_recipient_service: BroadcastRecipientServiceProtocol,
+        broadcast_recipient_repo: BroadcastRecipientRepositoryProtocol,
         events: EventBusProtocol,
     ):
-        super().__init__(bot_context, uow, broadcast_service, broadcast_recipient_service)
+        super().__init__(bot_context, uow, broadcast_service, broadcast_recipient_repo)
         self._events = events
 
     async def execute(self) -> list[int]:

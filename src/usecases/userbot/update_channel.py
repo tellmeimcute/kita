@@ -6,7 +6,7 @@ from interfaces import (
     BotContextProtocol,
     BotResolverProtocol,
     UnitOfWorkProtocol,
-    UserBotServiceProtocol,
+    UserBotRepositoryProtocol,
 )
 from utils.userbot_probe import probe_userbot, validate_channel_id
 
@@ -21,9 +21,9 @@ class UserbotUpdateChannelUseCase(UserbotUseCase):
         bot_context: BotContextProtocol,
         resolver: BotResolverProtocol,
         uow: UnitOfWorkProtocol,
-        userbot_service: UserBotServiceProtocol,
+        userbot_repo: UserBotRepositoryProtocol,
     ):
-        super().__init__(bot_context, uow, userbot_service)
+        super().__init__(bot_context, uow, userbot_repo)
         self._resolver = resolver
 
     async def execute(
@@ -43,6 +43,6 @@ class UserbotUpdateChannelUseCase(UserbotUseCase):
         async with self._uow.transaction():
             userbot.channel_id = probe.channel.id
             userbot.channel_name = probe.channel.full_name
-            await self._userbot_service.save(userbot)
+            await self._userbot_repo.save(userbot)
 
         return userbot

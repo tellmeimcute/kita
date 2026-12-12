@@ -6,7 +6,7 @@ from interfaces import (
     BotContextProtocol,
     BotResolverProtocol,
     UnitOfWorkProtocol,
-    UserBotServiceProtocol,
+    UserBotRepositoryProtocol,
     WebhookServiceProtocol,
 )
 from utils.userbot_probe import parse_token, probe_token
@@ -22,11 +22,11 @@ class UserbotUpdateTokenUseCase(UserbotUseCase):
         bot_context: BotContextProtocol,
         resolver: BotResolverProtocol,
         uow: UnitOfWorkProtocol,
-        userbot_service: UserBotServiceProtocol,
+        userbot_repo: UserBotRepositoryProtocol,
         webhook_service: WebhookServiceProtocol,
         userbot_dispatcher: UserbotDispatcherState,
     ):
-        super().__init__(bot_context, uow, userbot_service)
+        super().__init__(bot_context, uow, userbot_repo)
         self._resolver = resolver
         self._webhook_service = webhook_service
         self._userbot_dispatcher = userbot_dispatcher
@@ -40,7 +40,7 @@ class UserbotUpdateTokenUseCase(UserbotUseCase):
 
         async with self._uow.transaction():
             userbot.token = SecretStr(token)
-            await self._userbot_service.save(userbot)
+            await self._userbot_repo.save(userbot)
 
         if userbot.active:
             self._resolver.remove(userbot_id)

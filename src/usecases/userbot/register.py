@@ -1,5 +1,6 @@
 from loguru import logger
 
+from core.config import Config
 from core.cryptographer import Cryptographer
 from core.exceptions import (
     BadRequestError,
@@ -13,29 +14,31 @@ from interfaces import (
     BotResolverProtocol,
     EventBusProtocol,
     UnitOfWorkProtocol,
-    UserBotServiceProtocol,
+    UserBotRepositoryProtocol,
 )
 from interfaces.mixins import BotMixin
 from utils.userbot_probe import probe_userbot, validate_channel_id
 
 
 class UserBotRegisterUseCase(BotMixin):
-    __slots__ = ("_resolver", "_uow", "_userbot_service", "_crypto", "_events")
+    __slots__ = ("_resolver", "_uow", "_userbot_repo", "_crypto", "_events", "_config")
 
     def __init__(
         self,
         bot_context: BotContextProtocol,
         resolver: BotResolverProtocol,
         uow: UnitOfWorkProtocol,
-        userbot_service: UserBotServiceProtocol,
+        userbot_repo: UserBotRepositoryProtocol,
         crypto: Cryptographer,
+        config: Config,
         events: EventBusProtocol,
     ):
         super().__init__(bot_context)
         self._resolver = resolver
         self._uow = uow
-        self._userbot_service = userbot_service
+        self._userbot_repo = userbot_repo
         self._crypto = crypto
+        self._config = config
         self._events = events
 
     async def execute(self, raw_token: str | None, text_id: str | None, owner_id: int):
@@ -53,16 +56,17 @@ class UserBotRegisterUseCase(BotMixin):
             probe = await probe_userbot(tmp_bot, channel_id)
 
         async with self._uow.transaction():
-            created = await self._userbot_service.create(
+            created = await self._userbot_repo.create(
                 token=token,
                 bot_id=probe.bot_info.id,
                 username=probe.bot_info.username or "",
                 owner_id=owner_id,
                 channel_id=probe.channel.id,
                 channel_name=probe.channel.full_name,
+                max_per_owner=self._config.max_userbots_per_user,
             )
             if created is None:
-                if await self._userbot_service.get(probe.bot_info.id):
+                if await self._userbot_repo.get(probe.bot_info.id):
                     raise UserbotAlreadyExistsError()
 
                 logger.info("Userbot registration failed: owner {} reached the limit", owner_id)
