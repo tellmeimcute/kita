@@ -66,7 +66,7 @@ async def test_keeps_every_media_of_the_album(
         ({"photo": "photo-id"}, ("photo", "photo-id")),
         ({"video": "video-id"}, ("video", "video-id")),
         ({"document": "document-id"}, ("document", "document-id")),
-        ({"animation": "animation-id"}, ("document", "animation-id")),
+        ({"animation": "animation-id"}, ("animation", "animation-id")),
     ],
 )
 async def test_maps_the_media_type(

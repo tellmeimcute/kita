@@ -15,6 +15,13 @@ from aiogram.types import (
     CopyTextButton,
     InlineKeyboardButton,
     InlineKeyboardMarkup,
+    InputMediaAnimation,
+    InputMediaPhoto,
+    InputRichBlockAnimation,
+    InputRichBlockParagraph,
+    InputRichBlockPhoto,
+    InputRichBlockSlideshow,
+    InputRichMessage,
     KeyboardButton,
     Message,
     ReplyKeyboardMarkup,
@@ -60,6 +67,7 @@ KEYBOARD = InlineKeyboardMarkup(
 )
 REPLY_KEYBOARD = ReplyKeyboardMarkup(keyboard=[[KeyboardButton(text="Меню")]])
 BROKEN_RICH_EDIT = TelegramBadRequest(method=MagicMock(), message="message can't be edited")
+MEDIA_INVALID = TelegramBadRequest(method=MagicMock(), message="RICH_MESSAGE_DOCUMENT_INVALID")
 
 
 class MenuStates(StatesGroup):
@@ -111,6 +119,35 @@ def frame(
     parse_mode: str | None = ParseMode.HTML,
 ) -> NewMessage:
     return NewMessage(chat=CHAT, text=text, reply_markup=reply_markup, parse_mode=parse_mode)
+
+
+def rich_frame(
+    payload: InputRichMessage,
+    show_mode: ShowMode = ShowMode.SEND,
+    reply_markup: MarkupVariant | None = None,
+) -> RichNewMessage:
+    return RichNewMessage(
+        chat=CHAT,
+        text="",
+        reply_markup=reply_markup,
+        rich_message=payload,
+        show_mode=show_mode,
+    )
+
+
+def media_payload() -> InputRichMessage:
+    return InputRichMessage(
+        blocks=[
+            InputRichBlockParagraph(text="Заявка #7"),
+            InputRichBlockSlideshow(
+                blocks=[
+                    InputRichBlockPhoto(photo=InputMediaPhoto(media="photo-1")),
+                    InputRichBlockAnimation(animation=InputMediaAnimation(media="animation-1")),
+                ]
+            ),
+            *build_button_blocks(KEYBOARD),
+        ]
+    )
 
 
 def cell_text(cell: RichBlockTableCell) -> str:
@@ -266,6 +303,62 @@ async def test_send_errors_are_not_swallowed(bot: MagicMock) -> None:
     bot.send_message.assert_not_called()
 
 
+async def test_media_rejection_is_retried_without_media_blocks(bot: MagicMock) -> None:
+    bot.send_rich_message.side_effect = [MEDIA_INVALID, rich_message(11)]
+
+    result = await RichMessageManager().send_message(bot, rich_frame(media_payload()))
+
+    assert bot.send_rich_message.await_count == 2
+    retried = bot.send_rich_message.await_args.kwargs["rich_message"]
+    assert [block.type.value for block in retried.blocks] == ["paragraph", "buttons"]
+    assert result.message_id == 11
+    bot.send_message.assert_not_called()
+
+
+async def test_degraded_slideshow_collapses_to_its_text_children(bot: MagicMock) -> None:
+    bot.send_rich_message.side_effect = [MEDIA_INVALID, rich_message(12)]
+    payload = InputRichMessage(
+        blocks=[
+            InputRichBlockSlideshow(
+                blocks=[
+                    InputRichBlockParagraph(text="Подпись"),
+                    InputRichBlockPhoto(photo=InputMediaPhoto(media="photo-1")),
+                    InputRichBlockAnimation(animation=InputMediaAnimation(media="animation-1")),
+                ]
+            )
+        ]
+    )
+
+    await RichMessageManager().send_message(bot, rich_frame(payload))
+
+    retried = bot.send_rich_message.await_args.kwargs["rich_message"]
+    assert [block.type.value for block in retried.blocks] == ["paragraph"]
+    assert retried.blocks[0].text == "Подпись"
+
+
+async def test_failure_without_media_blocks_is_not_retried(bot: MagicMock) -> None:
+    bot.send_rich_message.side_effect = MEDIA_INVALID
+    payload = InputRichMessage(
+        blocks=[InputRichBlockParagraph(text="Заявка #7"), *build_button_blocks(KEYBOARD)]
+    )
+
+    with pytest.raises(TelegramBadRequest):
+        await RichMessageManager().send_message(bot, rich_frame(payload))
+
+    assert bot.send_rich_message.await_count == 1
+    bot.send_message.assert_not_called()
+
+
+async def test_retried_media_failure_is_raised(bot: MagicMock) -> None:
+    bot.send_rich_message.side_effect = [MEDIA_INVALID, MEDIA_INVALID]
+
+    with pytest.raises(TelegramBadRequest):
+        await RichMessageManager().send_message(bot, rich_frame(media_payload()))
+
+    assert bot.send_rich_message.await_count == 2
+    bot.send_message.assert_not_called()
+
+
 async def test_edit_renders_window_as_rich_in_place(bot: MagicMock) -> None:
     await RichMessageManager().show_message(
         bot, frame("<b>Меню</b>", KEYBOARD), old_rich_message()
@@ -289,6 +382,47 @@ async def test_edit_falls_back_to_replacing_the_message(bot: MagicMock) -> None:
     bot.delete_message.assert_awaited_once()
     bot.send_rich_message.assert_awaited_once()
     assert result.message_id == 9
+
+
+async def test_edit_fallback_resends_a_media_card_without_media_blocks(
+    bot: MagicMock,
+) -> None:
+    calls: list[str] = []
+
+    def fail_edit(**kwargs: Any) -> Message:
+        calls.append("edit")
+        raise MEDIA_INVALID
+
+    def fail_delete(**kwargs: Any) -> bool:
+        calls.append("delete")
+        return True
+
+    def send_media_card(**kwargs: Any) -> Message:
+        calls.append("send")
+        if calls.count("send") == 1:
+            raise MEDIA_INVALID
+        return rich_message(13)
+
+    bot.edit_message_text.side_effect = fail_edit
+    bot.delete_message.side_effect = fail_delete
+    bot.send_rich_message.side_effect = send_media_card
+
+    result = await RichMessageManager().show_message(
+        bot,
+        rich_frame(media_payload(), show_mode=ShowMode.EDIT, reply_markup=KEYBOARD),
+        old_rich_message(),
+    )
+
+    assert calls == ["edit", "delete", "send", "send"]
+    assert bot.edit_message_text.await_count == 1
+    assert bot.delete_message.await_count == 1
+    assert bot.send_rich_message.await_count == 2
+    assert bot.edit_message_text.await_args.kwargs["reply_markup"] is KEYBOARD
+    retried = bot.send_rich_message.await_args.kwargs["rich_message"]
+    assert [block.type.value for block in retried.blocks] == ["paragraph", "buttons"]
+    assert bot.send_rich_message.await_args.kwargs["reply_markup"] is KEYBOARD
+    assert result.message_id == 13
+    bot.send_message.assert_not_called()
 
 
 async def test_keyboard_removal_deletes_the_message(bot: MagicMock) -> None:

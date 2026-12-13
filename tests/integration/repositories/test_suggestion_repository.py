@@ -1,11 +1,12 @@
+from datetime import UTC, datetime, timedelta
 from unittest.mock import MagicMock
 
 from core.enums import RenderType
 from core.schemas import MediaInfo
-from database.dto import SuggestionFullDTO
+from database.dto import DeclinedSuggestion, SuggestionFullDTO
 from database.enums import SuggestionStatus
 
-from ..readers import count_media, load_suggestion
+from ..readers import count_media, count_suggestions, load_suggestion
 from ..scaffold import BOT_ID, BotStack
 from .conftest import RepositoryContext
 
@@ -498,3 +499,254 @@ async def test_top_authors_ignores_foreign_bot(
         top = await ctx.suggestion_repo.top_authors()
 
     assert top == []
+
+
+async def create_foreign_suggestion(
+    ctx: RepositoryContext,
+    bots: BotStack,
+    foreign_bot: MagicMock,
+    *,
+    caption: str = "foreign",
+) -> SuggestionFullDTO:
+    async with bots.resolver.with_bot(foreign_bot.id), ctx.uow.transaction():
+        return await ctx.suggestion_repo.create(
+            author_id=ctx.test_user_dto.user_id,
+            anonymous=False,
+            mediainfo=[MediaInfo("photo", "photo-1")],
+            caption=caption,
+            media_group_id=None,
+            forwarded_from=None,
+        )
+
+
+async def test_count_by_status_counts_only_matching_rows(repository_context: RepositoryContext):
+    ctx = repository_context
+    author_id = ctx.test_user_dto.user_id
+
+    for _ in range(2):
+        await create_suggestion_for(ctx, author_id, SuggestionStatus.PENDING)
+    await create_suggestion_for(ctx, author_id, SuggestionStatus.ACCEPTED)
+    await create_suggestion_for(ctx, author_id, SuggestionStatus.DECLINED)
+
+    async with ctx.uow.transaction():
+        pending = await ctx.suggestion_repo.count_by_status(SuggestionStatus.PENDING)
+        accepted = await ctx.suggestion_repo.count_by_status(SuggestionStatus.ACCEPTED)
+        declined = await ctx.suggestion_repo.count_by_status(SuggestionStatus.DECLINED)
+
+    assert (pending, accepted, declined) == (2, 1, 1)
+    assert await count_suggestions(ctx) == 4
+
+
+async def test_count_by_status_ignores_other_bots_rows(
+    repository_context: RepositoryContext,
+    bots: BotStack,
+    foreign_bot: MagicMock,
+):
+    ctx = repository_context
+    author_id = ctx.test_user_dto.user_id
+
+    await create_suggestion_for(ctx, author_id, SuggestionStatus.PENDING)
+    await create_foreign_suggestion(ctx, bots, foreign_bot)
+
+    async with ctx.uow.transaction():
+        own = await ctx.suggestion_repo.count_by_status(SuggestionStatus.PENDING)
+
+    async with bots.resolver.with_bot(foreign_bot.id), ctx.uow.transaction():
+        foreign = await ctx.suggestion_repo.count_by_status(SuggestionStatus.PENDING)
+
+    assert (own, foreign) == (1, 1)
+    assert await count_suggestions(ctx) == 2
+
+
+async def test_get_page_by_status_returns_newest_first(repository_context: RepositoryContext):
+    ctx = repository_context
+
+    first = await create_suggestion(ctx, caption="first")
+    second = await create_suggestion(ctx, caption="second")
+    third = await create_suggestion(ctx, caption="third")
+
+    moment = datetime.now(UTC) - timedelta(days=1)
+
+    async with ctx.uow.transaction():
+        await ctx.suggestion_repo.update(first.id, created_at=moment)
+        await ctx.suggestion_repo.update(second.id, created_at=moment - timedelta(hours=1))
+        await ctx.suggestion_repo.update(third.id, created_at=moment - timedelta(hours=2))
+
+    async with ctx.uow.transaction():
+        page = await ctx.suggestion_repo.get_page_by_status(None)
+
+    assert [dto.id for dto in page] == [first.id, second.id, third.id]
+
+
+async def test_get_page_by_status_breaks_created_at_ties_by_id_desc(
+    repository_context: RepositoryContext,
+):
+    ctx = repository_context
+
+    suggestions = [await create_suggestion(ctx, caption=f"s{index}") for index in range(3)]
+
+    moment = datetime.now(UTC) - timedelta(days=1)
+
+    async with ctx.uow.transaction():
+        for suggestion in suggestions:
+            await ctx.suggestion_repo.update(suggestion.id, created_at=moment)
+
+    async with ctx.uow.transaction():
+        page = await ctx.suggestion_repo.get_page_by_status(None)
+
+    assert [dto.id for dto in page] == [suggestion.id for suggestion in reversed(suggestions)]
+
+
+async def test_get_page_by_status_filters_by_status(repository_context: RepositoryContext):
+    ctx = repository_context
+    author_id = ctx.test_user_dto.user_id
+
+    pending = await create_suggestion_for(ctx, author_id, SuggestionStatus.PENDING)
+    accepted = await create_suggestion_for(ctx, author_id, SuggestionStatus.ACCEPTED)
+    declined = await create_suggestion_for(ctx, author_id, SuggestionStatus.DECLINED)
+
+    async with ctx.uow.transaction():
+        pending_page = await ctx.suggestion_repo.get_page_by_status(SuggestionStatus.PENDING)
+        accepted_page = await ctx.suggestion_repo.get_page_by_status(SuggestionStatus.ACCEPTED)
+        declined_page = await ctx.suggestion_repo.get_page_by_status(SuggestionStatus.DECLINED)
+
+    assert [dto.id for dto in pending_page] == [pending.id]
+    assert [dto.id for dto in accepted_page] == [accepted.id]
+    assert [dto.id for dto in declined_page] == [declined.id]
+    assert {dto.status for dto in pending_page} == {SuggestionStatus.PENDING}
+
+
+async def test_get_page_by_status_without_status_returns_mixed_rows(
+    repository_context: RepositoryContext,
+):
+    ctx = repository_context
+    author_id = ctx.test_user_dto.user_id
+
+    pending = await create_suggestion_for(ctx, author_id, SuggestionStatus.PENDING)
+    accepted = await create_suggestion_for(ctx, author_id, SuggestionStatus.ACCEPTED)
+    declined = await create_suggestion_for(ctx, author_id, SuggestionStatus.DECLINED)
+
+    async with ctx.uow.transaction():
+        page = await ctx.suggestion_repo.get_page_by_status(None)
+
+    assert {dto.id for dto in page} == {pending.id, accepted.id, declined.id}
+    assert {dto.status for dto in page} == {
+        SuggestionStatus.PENDING,
+        SuggestionStatus.ACCEPTED,
+        SuggestionStatus.DECLINED,
+    }
+
+
+async def test_get_page_by_status_respects_limit_and_offset(
+    repository_context: RepositoryContext,
+):
+    ctx = repository_context
+
+    suggestions = [await create_suggestion(ctx, caption=f"s{index}") for index in range(4)]
+
+    moment = datetime.now(UTC) - timedelta(days=1)
+
+    async with ctx.uow.transaction():
+        for index, suggestion in enumerate(suggestions):
+            await ctx.suggestion_repo.update(
+                suggestion.id,
+                created_at=moment + timedelta(minutes=index),
+            )
+
+    async with ctx.uow.transaction():
+        page = await ctx.suggestion_repo.get_page_by_status(None, limit=2, offset=1)
+
+    assert [dto.id for dto in page] == [suggestions[2].id, suggestions[1].id]
+
+
+async def test_get_page_by_status_returns_full_dtos_with_author_and_media(
+    repository_context: RepositoryContext,
+):
+    ctx = repository_context
+
+    created = await create_suggestion(
+        ctx,
+        media=[MediaInfo("photo", "photo-1"), MediaInfo("video", "video-1")],
+        caption="hello",
+    )
+
+    async with ctx.uow.transaction():
+        page = await ctx.suggestion_repo.get_page_by_status(SuggestionStatus.PENDING)
+
+    assert len(page) == 1
+
+    found = page[0]
+
+    assert isinstance(found, SuggestionFullDTO)
+    assert found.id == created.id
+    assert found.caption == "hello"
+    assert found.author.user_id == ctx.test_user_dto.user_id
+    assert found.author.username == ctx.test_user_dto.username
+    assert found.author.name == ctx.test_user_dto.name
+    assert [media.filetype for media in found.media] == ["photo", "video"]
+
+
+async def test_get_page_by_status_ignores_foreign_bot(
+    repository_context: RepositoryContext,
+    bots: BotStack,
+    foreign_bot: MagicMock,
+):
+    ctx = repository_context
+
+    await create_suggestion(ctx)
+
+    async with bots.resolver.with_bot(foreign_bot.id), ctx.uow.transaction():
+        assert await ctx.suggestion_repo.get_page_by_status(None) == []
+
+
+async def test_decline_all_pending_declines_only_pending_ones(
+    repository_context: RepositoryContext,
+):
+    ctx = repository_context
+    author_id = ctx.test_user_dto.user_id
+
+    first = await create_suggestion(ctx, caption="first")
+    second = await create_suggestion(ctx, caption="second")
+    accepted = await create_suggestion_for(ctx, author_id, SuggestionStatus.ACCEPTED)
+    declined = await create_suggestion_for(ctx, author_id, SuggestionStatus.DECLINED)
+
+    async with ctx.uow.transaction():
+        affected = await ctx.suggestion_repo.decline_all_pending()
+
+    assert {suggestion.id for suggestion in affected} == {first.id, second.id}
+    assert {suggestion.author_id for suggestion in affected} == {author_id}
+    assert all(isinstance(suggestion, DeclinedSuggestion) for suggestion in affected)
+    assert (await load_suggestion(ctx, first.id)).status is SuggestionStatus.DECLINED
+    assert (await load_suggestion(ctx, second.id)).status is SuggestionStatus.DECLINED
+    assert (await load_suggestion(ctx, accepted.id)).status is SuggestionStatus.ACCEPTED
+    assert (await load_suggestion(ctx, declined.id)).status is SuggestionStatus.DECLINED
+
+
+async def test_decline_all_pending_returns_nothing_without_pending(
+    repository_context: RepositoryContext,
+):
+    ctx = repository_context
+
+    await create_suggestion_for(ctx, ctx.test_user_dto.user_id, SuggestionStatus.ACCEPTED)
+
+    async with ctx.uow.transaction():
+        assert await ctx.suggestion_repo.decline_all_pending() == []
+
+
+async def test_decline_all_pending_ignores_other_bots_rows(
+    repository_context: RepositoryContext,
+    bots: BotStack,
+    foreign_bot: MagicMock,
+):
+    ctx = repository_context
+
+    own = await create_suggestion(ctx, caption="own")
+    foreign = await create_foreign_suggestion(ctx, bots, foreign_bot)
+
+    async with ctx.uow.transaction():
+        affected = await ctx.suggestion_repo.decline_all_pending()
+
+    assert [suggestion.id for suggestion in affected] == [own.id]
+    assert [suggestion.author_id for suggestion in affected] == [ctx.test_user_dto.user_id]
+    assert (await load_suggestion(ctx, own.id)).status is SuggestionStatus.DECLINED
+    assert (await load_suggestion(ctx, foreign.id)).status is SuggestionStatus.PENDING

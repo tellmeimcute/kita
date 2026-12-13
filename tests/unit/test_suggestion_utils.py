@@ -3,7 +3,7 @@ from datetime import UTC, datetime
 from typing import Any, cast
 
 import pytest
-from aiogram.types import InputMediaPhoto, InputMediaVideo
+from aiogram.types import InputMediaDocument, InputMediaPhoto, InputMediaVideo
 
 from core.consts import DEFAULT_POST_EMOJI, T_ME
 from core.i18n_translator import Translator
@@ -222,6 +222,50 @@ def test_input_media_builds_media_group(
 
     assert media_group[0].caption == "Suggestion: look at this"
     assert media_group[1].caption is None
+
+
+def test_input_media_sends_a_lone_animation_as_document(
+    suggestion_utils: SuggestionUtils,
+    make_suggestion: Callable[..., SuggestionFullDTO],
+):
+    suggestion = make_suggestion(
+        media=[MediaDTO(id=1, filetype="animation", telegram_file_id="animation-1")]
+    )
+
+    media_group = suggestion_utils.get_input_media(
+        suggestion,
+        i18n_key="media_input",
+        i18n_kwargs={"caption": "look at this"},
+    )
+
+    assert [type(item) for item in media_group] == [InputMediaDocument]
+    assert [item.media for item in media_group] == ["animation-1"]
+
+
+def test_input_media_sends_a_mixed_group_with_animation_as_document(
+    suggestion_utils: SuggestionUtils,
+    make_suggestion: Callable[..., SuggestionFullDTO],
+):
+    suggestion = make_suggestion(
+        media=[
+            MediaDTO(id=1, filetype="photo", telegram_file_id="photo-1"),
+            MediaDTO(id=2, filetype="animation", telegram_file_id="animation-1"),
+            MediaDTO(id=3, filetype="document", telegram_file_id="document-1"),
+        ]
+    )
+
+    media_group = suggestion_utils.get_input_media(
+        suggestion,
+        i18n_key="media_input",
+        i18n_kwargs={"caption": "look at this"},
+    )
+
+    assert [type(item) for item in media_group] == [
+        InputMediaPhoto,
+        InputMediaDocument,
+        InputMediaDocument,
+    ]
+    assert [item.media for item in media_group] == ["photo-1", "animation-1", "document-1"]
 
 
 def test_input_media_without_media_is_empty(
