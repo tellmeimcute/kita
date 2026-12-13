@@ -3,7 +3,15 @@ from typing import TypeGuard, cast
 from aiogram import Bot
 from aiogram.enums import ParseMode
 from aiogram.exceptions import TelegramBadRequest
-from aiogram.types import UNSET_PARSE_MODE, InlineKeyboardMarkup, InputRichMessage, Message
+from aiogram.types import (
+    UNSET_PARSE_MODE,
+    InlineKeyboardMarkup,
+    InputRichBlockCollage,
+    InputRichBlockSlideshow,
+    InputRichBlockUnion,
+    InputRichMessage,
+    Message,
+)
 from aiogram_dialog.api.entities import MarkupVariant, NewMessage, OldMessage
 from aiogram_dialog.manager.message_manager import MessageManager
 from loguru import logger
@@ -13,6 +21,54 @@ from .entities import RichNewMessage
 from .html_blocks import html_to_blocks
 
 _HTML_PARSE_MODES = (UNSET_PARSE_MODE, ParseMode.HTML)
+_MEDIA_BLOCK_TYPES = frozenset({"animation", "audio", "document", "photo", "video", "voice_note"})
+_CONTAINER_BLOCK_TYPES = frozenset({"collage", "slideshow"})
+_CONTAINER_MIN_BLOCKS = 2
+
+
+def _media_file_id(block: InputRichBlockUnion) -> str:
+    media = getattr(block, block.type.value)
+    return cast(str, media.media)
+
+
+def _drop_media_blocks(
+    blocks: list[InputRichBlockUnion],
+) -> tuple[list[InputRichBlockUnion], list[str]]:
+    kept: list[InputRichBlockUnion] = []
+    file_ids: list[str] = []
+    for block in blocks:
+        block_type: str = block.type.value
+        if block_type in _MEDIA_BLOCK_TYPES:
+            file_ids.append(_media_file_id(block))
+            continue
+        if block_type in _CONTAINER_BLOCK_TYPES:
+            container = cast(InputRichBlockSlideshow | InputRichBlockCollage, block)
+            children, child_ids = _drop_media_blocks(container.blocks)
+            file_ids.extend(child_ids)
+            if not child_ids:
+                kept.append(block)
+            elif len(children) < _CONTAINER_MIN_BLOCKS:
+                kept.extend(children)
+            else:
+                kept.append(block.model_copy(update={"blocks": children}))
+            continue
+        kept.append(block)
+    return kept, file_ids
+
+
+def _degraded_rich_message(
+    message: InputRichMessage,
+    err: TelegramBadRequest,
+) -> InputRichMessage | None:
+    blocks, file_ids = _drop_media_blocks(list(message.blocks or []))
+    if not file_ids:
+        return None
+    logger.warning(
+        "Rich message was rejected with media {} ({}), retrying without media",
+        file_ids,
+        err.message,
+    )
+    return message.model_copy(update={"blocks": blocks})
 
 
 class RichMessageManager(MessageManager):
@@ -23,16 +79,31 @@ class RichMessageManager(MessageManager):
         rich = self._resolve_rich(new_message)
         if rich is not None:
             message, reply_markup = rich
-            return await bot.send_rich_message(
-                chat_id=new_message.chat.id,
-                rich_message=message,
-                message_thread_id=new_message.thread_id,
-                business_connection_id=new_message.business_connection_id,
-                reply_markup=reply_markup,
-                protect_content=new_message.protect_content,
-                disable_notification=self.disable_notification,
-            )
+            try:
+                return await self._send_rich(bot, new_message, message, reply_markup)
+            except TelegramBadRequest as err:
+                degraded = _degraded_rich_message(message, err)
+                if degraded is None:
+                    raise
+                return await self._send_rich(bot, new_message, degraded, reply_markup)
         return await super().send_message(bot, new_message)
+
+    async def _send_rich(
+        self,
+        bot: Bot,
+        new_message: NewMessage,
+        message: InputRichMessage,
+        reply_markup: MarkupVariant | None,
+    ) -> Message:
+        return await bot.send_rich_message(
+            chat_id=new_message.chat.id,
+            rich_message=message,
+            message_thread_id=new_message.thread_id,
+            business_connection_id=new_message.business_connection_id,
+            reply_markup=reply_markup,
+            protect_content=new_message.protect_content,
+            disable_notification=self.disable_notification,
+        )
 
     async def edit_text(
         self,

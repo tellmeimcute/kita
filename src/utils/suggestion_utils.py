@@ -9,7 +9,6 @@ from database.dto import SuggestionFullDTO, UserBotDTO
 from utils.post_emoji import sanitize_post_emoji
 from utils.text_limits import truncate_utf16
 
-
 SENDABLE_FILE_TYPES = {"animation": "document"}
 
 
