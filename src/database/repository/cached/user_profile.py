@@ -67,6 +67,14 @@ class CachedUserProfileRepository(CachedRepository):
         await self._journal.invalidate(self._redis, self._get_key(user_id))
         return result
 
+    async def mark_bot_blocked(self, user_ids: Sequence[int]) -> None:
+        if not user_ids:
+            return
+
+        await self.repo.mark_bot_blocked(user_ids)
+        for user_id in user_ids:
+            await self._journal.invalidate(self._redis, self._get_key(user_id))
+
     async def get_many(
         self,
         limit: int = 10,

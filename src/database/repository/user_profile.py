@@ -101,6 +101,20 @@ class UserProfileRepository(BaseRepository):
         if changed := dto.prepare_changed_data():
             await self.update(dto.user_id, **changed)
 
+    async def mark_bot_blocked(self, user_ids: Sequence[int]) -> None:
+        if not user_ids:
+            return
+
+        stmt = (
+            update(UserProfile)
+            .where(
+                UserProfile.bot_id == self.bot.id,
+                UserProfile.user_id.in_(user_ids),
+            )
+            .values(is_bot_blocked=True)
+        )
+        await self._session.execute(stmt)
+
     async def get_active(self) -> Sequence[UserProfileDTO]:
         stmt = (
             select(UserProfile)
