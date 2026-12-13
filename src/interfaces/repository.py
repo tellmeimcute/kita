@@ -8,6 +8,7 @@ from database.dto import (
     BroadcastProgress,
     BroadcastRecipientDTO,
     Created,
+    DeclinedSuggestion,
     FinalizeResult,
     SendResult,
     SuggestionBaseDTO,
@@ -112,9 +113,20 @@ class SuggestionRepositoryProtocol(Protocol):
         """
         ...
 
+    async def decline_all_pending(self) -> Sequence[DeclinedSuggestion]: ...
+
+    async def get_page_by_status(
+        self,
+        status: SuggestionStatus | None,
+        limit: int = 50,
+        offset: int = 0,
+    ) -> Sequence[SuggestionFullDTO]: ...
+
     async def user_stats(self, user_id: int) -> UserStats | None: ...
 
     async def count(self) -> int: ...
+
+    async def count_by_status(self, status: SuggestionStatus) -> int: ...
 
     async def top_authors(self, limit: int = 10) -> Sequence[TopAuthor]: ...
 

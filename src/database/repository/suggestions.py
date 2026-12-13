@@ -6,7 +6,13 @@ from sqlalchemy import Result, func, select, update
 from sqlalchemy.orm import selectinload
 
 from core.schemas import MediaInfo, UserStats
-from database.dto import SuggestionBaseDTO, SuggestionFullDTO, TopAuthor, UserDTO
+from database.dto import (
+    DeclinedSuggestion,
+    SuggestionBaseDTO,
+    SuggestionFullDTO,
+    TopAuthor,
+    UserDTO,
+)
 from database.enums import SuggestionStatus
 from database.models import Media, Suggestion, UserAlchemy
 
@@ -125,6 +131,26 @@ class SuggestionRepository(BaseRepository):
             return None
         return SuggestionFullDTO.model_validate(orm_model)
 
+    async def get_page_by_status(
+        self,
+        status: SuggestionStatus | None,
+        limit: int = 50,
+        offset: int = 0,
+    ) -> Sequence[SuggestionFullDTO]:
+        stmt = (
+            select(Suggestion)
+            .where(Suggestion.bot_id == self.bot.id)
+            .order_by(Suggestion.created_at.desc(), Suggestion.id.desc())
+            .offset(offset)
+            .limit(limit)
+            .options(selectinload(Suggestion.media), selectinload(Suggestion.author))
+        )
+        if status is not None:
+            stmt = stmt.where(Suggestion.status == status)
+
+        result = await self._session.scalars(stmt)
+        return [SuggestionFullDTO.model_validate(orm_model) for orm_model in result.all()]
+
     async def decline_pending_by_author(self, author_id: int) -> Sequence[int]:
         stmt = (
             update(Suggestion)
@@ -138,6 +164,23 @@ class SuggestionRepository(BaseRepository):
         )
 
         return list(await self._session.scalars(stmt))
+
+    async def decline_all_pending(self) -> Sequence[DeclinedSuggestion]:
+        stmt = (
+            update(Suggestion)
+            .where(
+                Suggestion.bot_id == self.bot.id,
+                Suggestion.status == SuggestionStatus.PENDING,
+            )
+            .values(status=SuggestionStatus.DECLINED)
+            .returning(Suggestion.id, Suggestion.author_id)
+        )
+
+        rows = (await self._session.execute(stmt)).all()
+        return [
+            DeclinedSuggestion(id=suggestion_id, author_id=author_id)
+            for suggestion_id, author_id in rows
+        ]
 
     async def user_stats(self, user_id: int) -> UserStats | None:
         stmt = select(
@@ -161,6 +204,15 @@ class SuggestionRepository(BaseRepository):
 
     async def count(self) -> int:
         stmt = select(func.count(Suggestion.id)).where(Suggestion.bot_id == self.bot.id)
+
+        count = await self._session.scalar(stmt)
+        return count or 0
+
+    async def count_by_status(self, status: SuggestionStatus) -> int:
+        stmt = select(func.count(Suggestion.id)).where(
+            Suggestion.status == status,
+            Suggestion.bot_id == self.bot.id,
+        )
 
         count = await self._session.scalar(stmt)
         return count or 0

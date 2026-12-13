@@ -7,7 +7,7 @@ from .broadcast import (
 )
 from .media import MediaDTO
 from .result import Created
-from .suggestion import SuggestionBaseDTO, SuggestionFullDTO
+from .suggestion import DeclinedSuggestion, SuggestionBaseDTO, SuggestionFullDTO
 from .top_author import TopAuthor
 from .user import UserDTO
 from .user_profile import UserProfileDTO
@@ -27,6 +27,7 @@ __all__ = (
     "MediaDTO",
     "SuggestionBaseDTO",
     "SuggestionFullDTO",
+    "DeclinedSuggestion",
     "UserBotDTO",
     "UserBotStats",
 )

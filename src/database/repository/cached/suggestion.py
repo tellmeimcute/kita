@@ -2,7 +2,7 @@ from collections.abc import Sequence
 from typing import Any
 
 from core.schemas import UserStats
-from database.dto import SuggestionBaseDTO, SuggestionFullDTO, TopAuthor
+from database.dto import DeclinedSuggestion, SuggestionBaseDTO, SuggestionFullDTO, TopAuthor
 from database.enums import SuggestionStatus
 from database.redis import CacheJournal, RedisKey, TopAuthorsRedis, UserStatsRedis
 from interfaces import BotContextProtocol
@@ -32,6 +32,13 @@ class CachedSuggestionRepository(CachedRepository):
 
     def _get_top_authors_key(self, limit: int) -> str:
         return f"kita:{self.bot.id}:top_authors:{limit}"
+
+    def _get_top_authors_pattern(self) -> str:
+        return f"kita:{self.bot.id}:top_authors:*"
+
+    async def _invalidate_top_authors(self) -> None:
+        for key in await self._top_authors_redis.scan_keys(self._get_top_authors_pattern()):
+            await self._journal.invalidate(self._top_authors_redis, key)
 
     async def get_by_id(self, suggestion_id: int) -> SuggestionFullDTO | None:
         return await self.repo.get_by_id(suggestion_id)
@@ -82,11 +89,30 @@ class CachedSuggestionRepository(CachedRepository):
     async def get_active_by_id(self, suggestion_id: int) -> SuggestionFullDTO | None:
         return await self.repo.get_active_by_id(suggestion_id)
 
+    async def get_page_by_status(
+        self,
+        status: SuggestionStatus | None,
+        limit: int = 50,
+        offset: int = 0,
+    ) -> Sequence[SuggestionFullDTO]:
+        return await self.repo.get_page_by_status(status, limit, offset)
+
     async def decline_pending_by_author(self, author_id: int) -> Sequence[int]:
         declined = await self.repo.decline_pending_by_author(author_id)
         if declined:
             await self._journal.invalidate(self._redis, self._get_user_stats_key(author_id))
 
+        return declined
+
+    async def decline_all_pending(self) -> Sequence[DeclinedSuggestion]:
+        declined = await self.repo.decline_all_pending()
+        if not declined:
+            return declined
+
+        for author_id in {suggestion.author_id for suggestion in declined}:
+            await self._journal.invalidate(self._redis, self._get_user_stats_key(author_id))
+
+        await self._invalidate_top_authors()
         return declined
 
     async def user_stats(self, user_id: int) -> UserStats | None:
@@ -102,6 +128,9 @@ class CachedSuggestionRepository(CachedRepository):
 
     async def count(self) -> int:
         return await self.repo.count()
+
+    async def count_by_status(self, status: SuggestionStatus) -> int:
+        return await self.repo.count_by_status(status)
 
     async def top_authors(self, limit: int = 10) -> Sequence[TopAuthor]:
         key = self._get_top_authors_key(limit)

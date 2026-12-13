@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from datetime import datetime
 
 from pydantic import computed_field
@@ -9,6 +10,12 @@ from database.enums import SuggestionStatus
 from .base import TrackableDto
 from .media import MediaDTO
 from .user import UserDTO
+
+
+@dataclass(frozen=True, slots=True)
+class DeclinedSuggestion:
+    id: int
+    author_id: int
 
 
 class SuggestionBaseDTO(TrackableDto):
