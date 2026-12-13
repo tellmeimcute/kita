@@ -169,3 +169,6 @@ class BaseRedisRepository[T]:
 
     async def exist(self, key: str):
         return bool(await self._redis.exists(key))
+
+    async def scan_keys(self, pattern: str) -> list[str]:
+        return [key async for key in self._redis.scan_iter(match=pattern, count=100)]
