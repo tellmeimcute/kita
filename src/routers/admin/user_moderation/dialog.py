@@ -41,7 +41,7 @@ user_select_window = Window(
     ),
     ScrollingGroup(
         Select(
-            Format("{item.user_id} | {item.user.name:.10}"),
+            Format("{item.label}"),
             id="user_profile_select",
             on_click=on_user_selected,  # type: ignore
             item_id_getter=lambda item: item.user_id,

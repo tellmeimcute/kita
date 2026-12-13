@@ -1,9 +1,13 @@
+from dataclasses import dataclass
+
 from aiogram_dialog import DialogManager
 from dishka import FromDishka
 from dishka.integrations.aiogram_dialog import inject
 
+from core.html import quote
 from core.i18n_translator import Translator
 from core.schemas import UserStats
+from database.dto import UserProfileDTO
 from database.enums import UserRole
 from interfaces import (
     SuggestionRepositoryProtocol,
@@ -31,6 +35,17 @@ USER_FILTER_LABEL_KEYS: dict[str, str] = {
 }
 
 
+@dataclass(frozen=True)
+class UserProfileListItem:
+    user_id: int
+    label: str
+
+
+def user_label(profile: UserProfileDTO) -> str:
+    name = quote(profile.user.name[:10]) if profile.user else ""
+    return f"{profile.user_id} | {name}"
+
+
 @inject
 async def get_userbot_user_profiles(
     dialog_manager: DialogManager,
@@ -51,7 +66,10 @@ async def get_userbot_user_profiles(
         )
 
     return {
-        "profiles": profiles,
+        "profiles": [
+            UserProfileListItem(user_id=profile.user_id, label=user_label(profile))
+            for profile in profiles
+        ],
         "filter_label": translator.translate(USER_FILTER_LABEL_KEYS[filter_key]),
     }
 
