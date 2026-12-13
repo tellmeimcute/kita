@@ -70,6 +70,54 @@ msgstr ""
 msgid "suggestion_sent_to_moderation"
 msgstr "Отправлено на модерацию."
 
+msgid "suggestion_queue_btn"
+msgstr "📥 Очередь предложки"
+
+msgid "suggestion_queue_text"
+msgstr ""
+"📥 <b>ОЧЕРЕДЬ ПРЕДЛОЖКИ</b>\n"
+"\n"
+"⌚ На модерации: <b>{pending_count}</b>"
+
+msgid "suggestion_queue_clear_btn"
+msgstr "🧹 Очистить очередь"
+
+msgid "suggestion_queue_clear_confirm_text"
+msgstr ""
+"🧹 <b>ОЧИСТКА ОЧЕРЕДИ</b>\n"
+"\n"
+"Будет снято с модерации: <b>{pending_count}</b>\n"
+"Предложки получат статус «Отклонено» и останутся в истории.\n"
+"\n"
+"Продолжить?"
+
+msgid "suggestion_queue_cleared"
+msgstr "Снято с модерации: {count}"
+
+msgid "suggestion_history_btn"
+msgstr "🗂 История"
+
+msgid "suggestion_history_text"
+msgstr ""
+"🗂 <b>ИСТОРИЯ ПРЕДЛОЖЕК</b>\n"
+"\n"
+"Последние предложки бота:"
+
+msgid "suggestion_history_empty"
+msgstr ""
+"🗂 <b>ИСТОРИЯ ПРЕДЛОЖЕК</b>\n"
+"\n"
+"Пока пусто."
+
+msgid "suggestion_detail_heading"
+msgstr "📄 ПРЕДЛОЖКА #{suggestion_id}"
+
+msgid "suggestion_detail_meta"
+msgstr ""
+"{status_label}\n"
+"Автор: {author_label}\n"
+"Дата: {created_at}"
+
 msgid "start_msg"
 msgstr ""
 "✨ <b>Предложка канала {channel_name}!</b> ✨\n"

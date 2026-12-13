@@ -16,6 +16,7 @@ from ui.widgets.i18n_text import I18nText
 from .getters import get_active_broadcast, get_app_stats, get_top_authors
 from .handlers import cancel_active_broadcast
 from .leaderboard import build_top_authors_content
+from .suggestion_queue import suggestion_queue_windows
 
 main_window = Window(
     I18nText("admin_menu_text"),
@@ -33,6 +34,11 @@ main_window = Window(
         when=F["has_active_broadcast"],
     ),
     Start(I18nText("user_moderation_btn"), id="user_select", state=ModerationMenuSG.user_select),
+    SwitchTo(
+        I18nText("suggestion_queue_btn"),
+        id="suggestion_queue",
+        state=AdminMenuSG.suggestion_queue,
+    ),
     Row(
         SwitchTo(I18nText("app_stats_btn"), id="app_stats", state=AdminMenuSG.app_stats),
         SwitchTo(I18nText("top_authors_btn"), id="top_authors", state=AdminMenuSG.top_authors),
@@ -82,5 +88,6 @@ dialog = Dialog(
     bot_stats_window,
     top_authors_window,
     broadcast_cancel_window,
+    *suggestion_queue_windows,
     launch_mode=LaunchMode.ROOT,
 )

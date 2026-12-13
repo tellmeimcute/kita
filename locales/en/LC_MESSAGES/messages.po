@@ -69,6 +69,54 @@ msgstr ""
 msgid "suggestion_sent_to_moderation"
 msgstr "Sent to moderation."
 
+msgid "suggestion_queue_btn"
+msgstr "📥 Suggestion queue"
+
+msgid "suggestion_queue_text"
+msgstr ""
+"📥 <b>SUGGESTION QUEUE</b>\n"
+"\n"
+"⌚ Under moderation: <b>{pending_count}</b>"
+
+msgid "suggestion_queue_clear_btn"
+msgstr "🧹 Clear queue"
+
+msgid "suggestion_queue_clear_confirm_text"
+msgstr ""
+"🧹 <b>CLEARING THE QUEUE</b>\n"
+"\n"
+"Will be taken off moderation: <b>{pending_count}</b>\n"
+"These suggestions will get the «Declined» status and stay in history.\n"
+"\n"
+"Continue?"
+
+msgid "suggestion_queue_cleared"
+msgstr "Taken off moderation: {count}"
+
+msgid "suggestion_history_btn"
+msgstr "🗂 History"
+
+msgid "suggestion_history_text"
+msgstr ""
+"🗂 <b>SUGGESTION HISTORY</b>\n"
+"\n"
+"Latest bot suggestions:"
+
+msgid "suggestion_history_empty"
+msgstr ""
+"🗂 <b>SUGGESTION HISTORY</b>\n"
+"\n"
+"Nothing here yet."
+
+msgid "suggestion_detail_heading"
+msgstr "📄 SUGGESTION #{suggestion_id}"
+
+msgid "suggestion_detail_meta"
+msgstr ""
+"{status_label}\n"
+"Author: {author_label}\n"
+"Date: {created_at}"
+
 msgid "start_msg"
 msgstr ""
 "✨ <b>{channel_name} suggestions bot!</b> ✨\n"

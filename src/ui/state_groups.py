@@ -18,6 +18,11 @@ class AdminMenuSG(StatesGroup):
     top_authors = State()
     broadcast_cancel_confirm = State()
 
+    suggestion_queue = State()
+    suggestion_history = State()
+    suggestion_detail = State()
+    suggestion_queue_clear_confirm = State()
+
 
 class ModerationMenuSG(StatesGroup):
     user_select = State()

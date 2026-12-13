@@ -53,6 +53,36 @@ msgstr ""
 msgid "suggestion_sent_to_moderation"
 msgstr ""
 
+msgid "suggestion_queue_btn"
+msgstr ""
+
+msgid "suggestion_queue_text"
+msgstr ""
+
+msgid "suggestion_queue_clear_btn"
+msgstr ""
+
+msgid "suggestion_queue_clear_confirm_text"
+msgstr ""
+
+msgid "suggestion_queue_cleared"
+msgstr ""
+
+msgid "suggestion_history_btn"
+msgstr ""
+
+msgid "suggestion_history_text"
+msgstr ""
+
+msgid "suggestion_history_empty"
+msgstr ""
+
+msgid "suggestion_detail_heading"
+msgstr ""
+
+msgid "suggestion_detail_meta"
+msgstr ""
+
 msgid "start_msg"
 msgstr ""
 
