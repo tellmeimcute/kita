@@ -11,7 +11,7 @@ class MessageParser:
         if message.photo:
             return MediaInfo("photo", message.photo[-1].file_id)
         if message.animation:
-            return MediaInfo("document", message.animation.file_id)
+            return MediaInfo("animation", message.animation.file_id)
         if message.document:
             return MediaInfo("document", message.document.file_id)
         return None

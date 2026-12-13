@@ -10,6 +10,9 @@ from utils.post_emoji import sanitize_post_emoji
 from utils.text_limits import truncate_utf16
 
 
+SENDABLE_FILE_TYPES = {"animation": "document"}
+
+
 class SuggestionUtils:
     __slots__ = (
         "_userbot_dto",
@@ -39,7 +42,8 @@ class SuggestionUtils:
         caption = self._translator.i18n_text(i18n_key, i18n_kwargs)
         mediagroup = MediaGroupBuilder(caption=caption)
         for media in dto.media:
-            mediagroup.add(type=cast(Any, media.filetype), media=media.telegram_file_id)
+            filetype = SENDABLE_FILE_TYPES.get(media.filetype, media.filetype)
+            mediagroup.add(type=cast(Any, filetype), media=media.telegram_file_id)
         return mediagroup.build()
 
     def get_i18n_kwargs(self, dto: SuggestionFullDTO):
