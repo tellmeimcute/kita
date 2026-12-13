@@ -198,6 +198,53 @@ async def test_update_ignores_foreign_bot(
     assert row.role is UserRole.USER
 
 
+async def test_mark_bot_blocked_flags_only_the_given_users(
+    repository_context: RepositoryContext,
+):
+    ctx = repository_context
+    blocked_id = await create_profile(ctx, offset=1)
+    untouched_id = await create_profile(ctx, offset=2)
+
+    async with ctx.uow.transaction():
+        await ctx.profile_repo.mark_bot_blocked([blocked_id])
+
+    blocked = await load_profile(ctx, blocked_id)
+    untouched = await load_profile(ctx, untouched_id)
+
+    assert blocked.is_bot_blocked is True
+    assert untouched.is_bot_blocked is False
+
+
+async def test_mark_bot_blocked_without_users_keeps_the_rows(
+    repository_context: RepositoryContext,
+):
+    ctx = repository_context
+    user_id = await create_profile(ctx)
+
+    async with ctx.uow.transaction():
+        await ctx.profile_repo.mark_bot_blocked([])
+
+    row = await load_profile(ctx, user_id)
+
+    assert row.is_bot_blocked is False
+
+
+async def test_mark_bot_blocked_ignores_foreign_bot(
+    repository_context: RepositoryContext,
+    bots: BotStack,
+    foreign_bot: MagicMock,
+):
+    ctx = repository_context
+    user_id = await create_profile(ctx)
+
+    async with bots.resolver.with_bot(foreign_bot.id), ctx.uow.transaction():
+        await ctx.profile_repo.mark_bot_blocked([user_id])
+
+    row = await load_profile(ctx, user_id)
+
+    assert row.is_bot_blocked is False
+
+
 async def test_get_many_pages_and_orders(repository_context: RepositoryContext):
     ctx = repository_context
     user_ids = [await create_profile(ctx, offset=offset) for offset in (1, 2, 3)]

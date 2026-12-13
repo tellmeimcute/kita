@@ -66,6 +66,32 @@ async def test_register_or_update_usecase_caches_existing(
     assert isinstance(await ctx.profile_redis.get(ctx.profile_redis_key), UserProfileDTO)
 
 
+async def test_mark_bot_blocked_drops_the_cached_profile(
+    request_container: AsyncContainer,
+    user_test_context: UserTestContext,
+    aiogram_user: AiogramUser,
+):
+    ctx = user_test_context
+    register_or_update = await request_container.get(UserRegisterOrUpdateUseCase)
+
+    async with ctx.uow.transaction():
+        await register_or_update.execute(aiogram_user)  # create: write path, no cache
+        await register_or_update.execute(aiogram_user)  # existing hit: cache on commit
+
+    assert isinstance(await ctx.profile_redis.get(ctx.profile_redis_key), UserProfileDTO)
+
+    async with ctx.uow.transaction():
+        await ctx.profile_repo.mark_bot_blocked([ctx.test_user_dto.user_id])
+
+    assert await ctx.profile_redis.get(ctx.profile_redis_key) is None
+
+    async with ctx.uow.transaction():
+        profile = await ctx.profile_repo.get_by_id(ctx.test_user_dto.user_id)
+
+    assert profile is not None
+    assert profile.is_bot_blocked is True
+
+
 async def test_register_or_update_usecase(
     request_container: AsyncContainer,
     user_test_context: UserTestContext,
