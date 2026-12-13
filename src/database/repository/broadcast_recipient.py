@@ -1,9 +1,22 @@
 from collections.abc import Sequence
 from datetime import timedelta
-from typing import cast
 
-from sqlalchemy import BigInteger, CursorResult, and_, exists, func, literal, or_, select, update
-from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy import (
+    BigInteger,
+    Integer,
+    String,
+    and_,
+    cast,
+    column,
+    exists,
+    func,
+    literal,
+    or_,
+    select,
+    update,
+    values,
+)
+from sqlalchemy.dialects.postgresql import ARRAY, INTERVAL, insert
 
 from core.consts import FLOOD_CONTROL_ERROR_CODE
 from database.dto import BroadcastProgress, BroadcastRecipientDTO, SendResult
@@ -184,43 +197,23 @@ class BroadcastRecipientRepository(BaseRepository):
         await self._session.execute(stmt)
 
     async def apply_results(self, results: Sequence[SendResult]) -> int:
-        updated = 0
-        blocked_users: list[int] = []
+        sent = [item for item in results if item.status == BroadcastRecipientStatus.SENT]
+        failed = [
+            item
+            for item in results
+            if item.status.is_terminal and item.status != BroadcastRecipientStatus.SENT
+        ]
+        deferred = [item for item in results if item.status == BroadcastRecipientStatus.PENDING]
 
-        for item in results:
-            values: dict = {
-                "status": item.status,
-                "error_code": item.error_code,
-            }
-            if item.status == BroadcastRecipientStatus.SENT:
-                values["sent_at"] = func.now()
-                values["message_ids"] = list(item.message_ids)
-            elif item.status == BroadcastRecipientStatus.PENDING:
-                delay = item.reschedule_delay_seconds or 0
-                values["next_attempt_at"] = func.now() + timedelta(seconds=delay)
-                values["claimed_at"] = None
-                if item.error_code != FLOOD_CONTROL_ERROR_CODE:
-                    values["attempts"] = BroadcastRecipient.attempts - 1
+        applied = await self._apply_sent(sent)
+        applied |= await self._apply_failed(failed)
+        applied |= await self._apply_deferred(deferred)
 
-            stmt = (
-                update(BroadcastRecipient)
-                .where(
-                    BroadcastRecipient.id == item.recipient_id,
-                    BroadcastRecipient.broadcast_id == item.broadcast_id,
-                    BroadcastRecipient.bot_id == self.bot.id,
-                    BroadcastRecipient.status == BroadcastRecipientStatus.SENDING,
-                    BroadcastRecipient.attempts == item.attempts,
-                )
-                .values(**values)
-            )
-            result = await self._session.execute(stmt)
-            if not cast(CursorResult, result).rowcount:
-                continue
-            updated += 1
-
-            if item.status == BroadcastRecipientStatus.BLOCKED:
-                blocked_users.append(item.user_id)
-
+        blocked_users = [
+            item.user_id
+            for item in failed
+            if item.status == BroadcastRecipientStatus.BLOCKED and item.recipient_id in applied
+        ]
         if blocked_users:
             stmt = (
                 update(UserProfile)
@@ -232,7 +225,129 @@ class BroadcastRecipientRepository(BaseRepository):
             )
             await self._session.execute(stmt)
 
-        return updated
+        return len(applied)
+
+    async def _apply_sent(self, results: Sequence[SendResult]) -> set[int]:
+        if not results:
+            return set()
+
+        batch = values(
+            column("id", BigInteger),
+            column("broadcast_id", BigInteger),
+            column("attempts", Integer),
+            column("message_ids", ARRAY(BigInteger)),
+            name="batch",
+        ).data(
+            [
+                (item.recipient_id, item.broadcast_id, item.attempts, list(item.message_ids))
+                for item in results
+            ]
+        )
+        stmt = (
+            update(BroadcastRecipient)
+            .where(
+                BroadcastRecipient.id == batch.c.id,
+                BroadcastRecipient.broadcast_id == batch.c.broadcast_id,
+                BroadcastRecipient.bot_id == self.bot.id,
+                BroadcastRecipient.status == BroadcastRecipientStatus.SENDING,
+                BroadcastRecipient.attempts == batch.c.attempts,
+            )
+            .values(
+                status=BroadcastRecipientStatus.SENT,
+                error_code=None,
+                sent_at=func.now(),
+                message_ids=batch.c.message_ids,
+            )
+            .returning(BroadcastRecipient.id)
+        )
+        return set((await self._session.execute(stmt)).scalars().all())
+
+    async def _apply_failed(self, results: Sequence[SendResult]) -> set[int]:
+        if not results:
+            return set()
+
+        batch = values(
+            column("id", BigInteger),
+            column("broadcast_id", BigInteger),
+            column("attempts", Integer),
+            column("status", String(32)),
+            column("error_code", String(64)),
+            name="batch",
+        ).data(
+            [
+                (
+                    item.recipient_id,
+                    item.broadcast_id,
+                    item.attempts,
+                    item.status.value,
+                    item.error_code,
+                )
+                for item in results
+            ]
+        )
+        stmt = (
+            update(BroadcastRecipient)
+            .where(
+                BroadcastRecipient.id == batch.c.id,
+                BroadcastRecipient.broadcast_id == batch.c.broadcast_id,
+                BroadcastRecipient.bot_id == self.bot.id,
+                BroadcastRecipient.status == BroadcastRecipientStatus.SENDING,
+                BroadcastRecipient.attempts == batch.c.attempts,
+            )
+            .values(
+                status=cast(batch.c.status, BroadcastRecipient.status.type),
+                error_code=batch.c.error_code,
+            )
+            .returning(BroadcastRecipient.id)
+        )
+        return set((await self._session.execute(stmt)).scalars().all())
+
+    async def _apply_deferred(self, results: Sequence[SendResult]) -> set[int]:
+        if not results:
+            return set()
+
+        batch = values(
+            column("id", BigInteger),
+            column("broadcast_id", BigInteger),
+            column("attempts", Integer),
+            column("next_attempts", Integer),
+            column("error_code", String(64)),
+            column("retry_delay", INTERVAL),
+            name="batch",
+        ).data(
+            [
+                (
+                    item.recipient_id,
+                    item.broadcast_id,
+                    item.attempts,
+                    item.attempts
+                    if item.error_code == FLOOD_CONTROL_ERROR_CODE
+                    else item.attempts - 1,
+                    item.error_code,
+                    timedelta(seconds=item.reschedule_delay_seconds or 0),
+                )
+                for item in results
+            ]
+        )
+        stmt = (
+            update(BroadcastRecipient)
+            .where(
+                BroadcastRecipient.id == batch.c.id,
+                BroadcastRecipient.broadcast_id == batch.c.broadcast_id,
+                BroadcastRecipient.bot_id == self.bot.id,
+                BroadcastRecipient.status == BroadcastRecipientStatus.SENDING,
+                BroadcastRecipient.attempts == batch.c.attempts,
+            )
+            .values(
+                status=BroadcastRecipientStatus.PENDING,
+                error_code=batch.c.error_code,
+                attempts=batch.c.next_attempts,
+                next_attempt_at=func.now() + batch.c.retry_delay,
+                claimed_at=None,
+            )
+            .returning(BroadcastRecipient.id)
+        )
+        return set((await self._session.execute(stmt)).scalars().all())
 
     async def get_progress(self, broadcast_id: int) -> BroadcastProgress | None:
         exists_stmt = select(Broadcast.id).where(

@@ -335,6 +335,95 @@ async def test_apply_results_reschedule_defers_claim(
     assert progress.next_wakeup_at > datetime.now(UTC) + timedelta(seconds=300)
 
 
+async def test_apply_results_batches_mixed_statuses(
+    repository_context: RepositoryContext,
+):
+    ctx = repository_context
+    broadcast, _ = await setup_broadcast(ctx, recipients=4)
+    claims = await claim(ctx, broadcast.id)
+    assert len(claims) == 4
+
+    delivered, blocked, dead, deferred = claims
+
+    async with ctx.uow.transaction():
+        updated = await ctx.broadcast_recipient_repo.apply_results(
+            [
+                sent(delivered),
+                SendResult(
+                    broadcast_id=broadcast.id,
+                    recipient_id=blocked.id,
+                    user_id=blocked.user_id,
+                    attempts=blocked.attempts,
+                    status=BroadcastRecipientStatus.BLOCKED,
+                    error_code="user_blocked_bot",
+                ),
+                SendResult(
+                    broadcast_id=broadcast.id,
+                    recipient_id=dead.id,
+                    user_id=dead.user_id,
+                    attempts=dead.attempts,
+                    status=BroadcastRecipientStatus.DEAD,
+                    error_code="bad_request",
+                ),
+                SendResult(
+                    broadcast_id=broadcast.id,
+                    recipient_id=deferred.id,
+                    user_id=deferred.user_id,
+                    attempts=deferred.attempts,
+                    status=BroadcastRecipientStatus.PENDING,
+                    error_code="retry_after",
+                    reschedule_delay_seconds=600,
+                ),
+            ]
+        )
+        progress = await ctx.broadcast_recipient_repo.get_progress(broadcast.id)
+
+    async with ctx.uow.transaction():
+        profile = await ctx.profile_repo.get_by_id(blocked.user_id)
+
+    assert updated == 4
+    assert progress is not None
+    assert progress.delivered == 1
+    assert progress.blocked == 1
+    assert progress.failed == 1
+    assert progress.remaining == 1
+    assert progress.next_wakeup_at is not None
+    assert progress.next_wakeup_at > datetime.now(UTC) + timedelta(seconds=300)
+    assert profile is not None
+    assert profile.is_bot_blocked is True
+
+    assert await claim(ctx, broadcast.id) == []
+
+
+async def test_apply_results_fences_a_stale_row_inside_a_batch(
+    repository_context: RepositoryContext,
+):
+    ctx = repository_context
+    broadcast, _ = await setup_broadcast(ctx, recipients=2)
+    fresh, stale = await claim(ctx, broadcast.id)
+
+    async with ctx.uow.transaction():
+        updated = await ctx.broadcast_recipient_repo.apply_results(
+            [
+                sent(fresh),
+                SendResult(
+                    broadcast_id=broadcast.id,
+                    recipient_id=stale.id,
+                    user_id=stale.user_id,
+                    attempts=stale.attempts + 99,
+                    status=BroadcastRecipientStatus.SENT,
+                    message_ids=(1,),
+                ),
+            ]
+        )
+        progress = await ctx.broadcast_recipient_repo.get_progress(broadcast.id)
+
+    assert updated == 1
+    assert progress is not None
+    assert progress.delivered == 1
+    assert progress.remaining == 1
+
+
 async def test_infrastructure_failure_hands_the_attempt_back(
     repository_context: RepositoryContext,
 ):
