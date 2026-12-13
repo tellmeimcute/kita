@@ -272,34 +272,6 @@ async def test_abort_counts_every_unfinished_row(repository_context: RepositoryC
     assert closed.delivered + closed.failed + closed.blocked == closed.total_recipients
 
 
-async def test_apply_results_blocked_flags_profile(repository_context: RepositoryContext):
-    ctx = repository_context
-    broadcast, _ = await setup_broadcast(ctx, recipients=1)
-    claims = await claim(ctx, broadcast.id)
-    claim_row = claims[0]
-
-    async with ctx.uow.transaction():
-        updated = await ctx.broadcast_recipient_repo.apply_results(
-            [
-                SendResult(
-                    broadcast_id=broadcast.id,
-                    recipient_id=claim_row.id,
-                    user_id=claim_row.user_id,
-                    attempts=claim_row.attempts,
-                    status=BroadcastRecipientStatus.BLOCKED,
-                    error_code="user_blocked_bot",
-                )
-            ]
-        )
-
-    async with ctx.uow.transaction():
-        profile = await ctx.profile_repo.get_by_id(claim_row.user_id)
-
-    assert updated == 1
-    assert profile is not None
-    assert profile.is_bot_blocked is True
-
-
 async def test_apply_results_reschedule_defers_claim(
     repository_context: RepositoryContext,
 ):
@@ -378,9 +350,6 @@ async def test_apply_results_batches_mixed_statuses(
         )
         progress = await ctx.broadcast_recipient_repo.get_progress(broadcast.id)
 
-    async with ctx.uow.transaction():
-        profile = await ctx.profile_repo.get_by_id(blocked.user_id)
-
     assert updated == 4
     assert progress is not None
     assert progress.delivered == 1
@@ -389,8 +358,6 @@ async def test_apply_results_batches_mixed_statuses(
     assert progress.remaining == 1
     assert progress.next_wakeup_at is not None
     assert progress.next_wakeup_at > datetime.now(UTC) + timedelta(seconds=300)
-    assert profile is not None
-    assert profile.is_bot_blocked is True
 
     assert await claim(ctx, broadcast.id) == []
 

@@ -237,6 +237,7 @@ def make_run(min_samples: int = 5) -> RunBroadcastUseCase:
         MagicMock(),
         MagicMock(),
         MagicMock(),
+        MagicMock(),
         config,
         MagicMock(),
         MagicMock(),

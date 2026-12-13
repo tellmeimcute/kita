@@ -209,22 +209,6 @@ class BroadcastRecipientRepository(BaseRepository):
         applied |= await self._apply_failed(failed)
         applied |= await self._apply_deferred(deferred)
 
-        blocked_users = [
-            item.user_id
-            for item in failed
-            if item.status == BroadcastRecipientStatus.BLOCKED and item.recipient_id in applied
-        ]
-        if blocked_users:
-            stmt = (
-                update(UserProfile)
-                .where(
-                    UserProfile.bot_id == self.bot.id,
-                    UserProfile.user_id.in_(blocked_users),
-                )
-                .values(is_bot_blocked=True)
-            )
-            await self._session.execute(stmt)
-
         return len(applied)
 
     async def _apply_sent(self, results: Sequence[SendResult]) -> set[int]:

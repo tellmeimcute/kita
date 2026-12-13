@@ -19,6 +19,7 @@ from interfaces import (
     BroadcastServiceProtocol,
     EventBusProtocol,
     UnitOfWorkProtocol,
+    UserProfileRepositoryProtocol,
 )
 
 from .base import BroadcastUseCaseBase
@@ -26,7 +27,7 @@ from .deliver import SYSTEMIC_ERROR_CODES, DeliverBroadcastBatchUseCase
 
 
 class RunBroadcastUseCase(BroadcastUseCaseBase):
-    __slots__ = ("_config", "_deliver", "_events")
+    __slots__ = ("_config", "_deliver", "_events", "_profiles")
 
     def __init__(
         self,
@@ -34,6 +35,7 @@ class RunBroadcastUseCase(BroadcastUseCaseBase):
         uow: UnitOfWorkProtocol,
         broadcast_service: BroadcastServiceProtocol,
         broadcast_recipient_repo: BroadcastRecipientRepositoryProtocol,
+        user_profile_repo: UserProfileRepositoryProtocol,
         config: Config,
         deliver: DeliverBroadcastBatchUseCase,
         events: EventBusProtocol,
@@ -42,6 +44,7 @@ class RunBroadcastUseCase(BroadcastUseCaseBase):
         self._config = config
         self._deliver = deliver
         self._events = events
+        self._profiles = user_profile_repo
 
     async def execute(self, broadcast_id: int) -> BroadcastDTO | None:
         worker_id = f"{os.uname().nodename}:{os.getpid()}:{uuid.uuid4().hex[:8]}"
@@ -115,6 +118,12 @@ class RunBroadcastUseCase(BroadcastUseCaseBase):
         applied = await self._recipients.apply_results(results)
         if applied != len(results):
             logger.warning("Applied {} of {} delivery results", applied, len(results))
+
+        blocked = [
+            item.user_id for item in results if item.status == BroadcastRecipientStatus.BLOCKED
+        ]
+        if blocked:
+            await self._profiles.mark_bot_blocked(blocked)
 
     async def _idle_step(
         self,
