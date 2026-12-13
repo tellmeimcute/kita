@@ -3,8 +3,10 @@ from dishka import FromDishka
 from dishka.integrations.aiogram_dialog import inject
 
 from core.i18n_translator import Translator
+from core.schemas import UserStats
 from database.enums import UserRole
 from interfaces import (
+    SuggestionRepositoryProtocol,
     UnitOfWorkProtocol,
     UserProfileRepositoryProtocol,
     UserRepositoryProtocol,
@@ -60,6 +62,7 @@ async def get_selected_user(
     uow: FromDishka[UnitOfWorkProtocol],
     user_repo: FromDishka[UserRepositoryProtocol],
     profile_repo: FromDishka[UserProfileRepositoryProtocol],
+    suggestion_repo: FromDishka[SuggestionRepositoryProtocol],
     translator: FromDishka[Translator],
     **kwargs,
 ):
@@ -72,6 +75,11 @@ async def get_selected_user(
     async with uow.transaction():
         target_user = await user_repo.get_by_id(user_id)
         target_profile = await profile_repo.get_by_id(user_id)
+        target_stats = await suggestion_repo.user_stats(user_id) or UserStats(
+            total=0,
+            accepted=0,
+            declined=0,
+        )
 
     target_blocked = (
         translator.translate("user_blocked_bot") + "\n"
@@ -82,5 +90,6 @@ async def get_selected_user(
     return {
         "target_dto": target_user,
         "target_profile": target_profile,
+        "target_stats": target_stats,
         "target_blocked": target_blocked,
     }
