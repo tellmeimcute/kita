@@ -247,7 +247,24 @@ msgid "channel_banner_btn"
 msgstr "😏 Предложка"
 
 msgid "banner_confirm"
-msgstr "Подтвердите создание баннера (он отправится сюда)."
+msgstr ""
+"Подтвердите создание баннера (он отправится сюда).\n"
+"\n"
+"Текст кнопки: {banner_button_text}"
+
+msgid "banner_wait_for_button_text"
+msgstr "Пришлите текст для кнопки баннера (до 24 символов)."
+
+msgid "banner_wait_for_button_text_again"
+msgstr ""
+"<b>Нужен текст!</b>\n"
+"Пришлите текст кнопки одним сообщением (до 24 символов)."
+
+msgid "banner_button_text_too_long"
+msgstr "<b>Слишком длинный текст!</b>\n"
+
+msgid "banner_button_text_default"
+msgstr "Оставить стандартный"
 
 msgid "wait_verdict_text"
 msgstr "Запостить или отказать? А может забанить 😏"

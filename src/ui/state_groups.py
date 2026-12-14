@@ -33,6 +33,7 @@ class ModerationMenuSG(StatesGroup):
 
 class BannerMenuSG(StatesGroup):
     prepare_banner = State()
+    prepare_button_text = State()
     confirm_banner = State()
 
 

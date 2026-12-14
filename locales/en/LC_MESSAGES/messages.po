@@ -243,7 +243,25 @@ msgid "channel_banner_btn"
 msgstr "😏 Suggestions"
 
 msgid "banner_confirm"
-msgstr "Confirm banner creation (it will be sent here)."
+msgstr ""
+"Confirm banner creation (it will be sent here).\n"
+"\n"
+"Button text: {banner_button_text}"
+
+msgid "banner_wait_for_button_text"
+msgstr ""
+"Send the banner button text (up to 24 characters)."
+
+msgid "banner_wait_for_button_text_again"
+msgstr ""
+"<b>Text required!</b>\n"
+"Send the button text in a single message (up to 24 characters)."
+
+msgid "banner_button_text_too_long"
+msgstr "<b>Text is too long!</b>\n"
+
+msgid "banner_button_text_default"
+msgstr "Keep default"
 
 msgid "wait_verdict_text"
 msgstr "Post or decline? Or maybe ban 😏"

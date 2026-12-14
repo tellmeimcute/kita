@@ -6,6 +6,7 @@ from aiogram_dialog.widgets.kbd import Button
 from dishka import FromDishka
 from dishka.integrations.aiogram_dialog import inject
 
+from core.consts import BANNER_BUTTON_TEXT_LIMIT
 from core.html import quote
 from core.i18n_translator import Translator
 from database.dto import UserBotDTO, UserDTO
@@ -42,6 +43,36 @@ async def get_banner_text(
     manager.dialog_data["banner_media_id"] = media_file_id
     manager.dialog_data["banner_text"] = banner_text
 
+    await manager.switch_to(BannerMenuSG.prepare_button_text, show_mode=ShowMode.DELETE_AND_SEND)
+
+
+@inject
+async def get_banner_button_text(
+    message: Message,
+    message_input: MessageInput,
+    manager: DialogManager,
+):
+    button_text = (message.text or "").strip()
+    if not button_text:
+        manager.dialog_data["something_wrong"] = "banner_wait_for_button_text_again"
+        return
+
+    if len(button_text) > BANNER_BUTTON_TEXT_LIMIT:
+        manager.dialog_data["something_wrong"] = "banner_button_text_too_long"
+        return
+
+    manager.dialog_data["banner_button_text"] = button_text
+    await manager.switch_to(BannerMenuSG.confirm_banner, show_mode=ShowMode.DELETE_AND_SEND)
+
+
+@inject
+async def use_default_button_text(
+    callback: CallbackQuery,
+    button: Button,
+    manager: DialogManager,
+    translator: FromDishka[Translator],
+):
+    manager.dialog_data["banner_button_text"] = translator.translate("channel_banner_btn")
     await manager.switch_to(BannerMenuSG.confirm_banner, show_mode=ShowMode.DELETE_AND_SEND)
 
 
@@ -58,7 +89,9 @@ async def execute_banner(
     banner_text = manager.dialog_data["banner_text"]
 
     builder = InlineKeyboardBuilder()
-    btn_text = translator.translate("channel_banner_btn")
+    btn_text = manager.dialog_data.get("banner_button_text") or translator.translate(
+        "channel_banner_btn"
+    )
     builder.button(text=btn_text, url=userbot_dto.bot_url)
     markup = builder.as_markup()
 

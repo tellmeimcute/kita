@@ -191,6 +191,18 @@ msgstr ""
 msgid "banner_confirm"
 msgstr ""
 
+msgid "banner_wait_for_button_text"
+msgstr ""
+
+msgid "banner_wait_for_button_text_again"
+msgstr ""
+
+msgid "banner_button_text_too_long"
+msgstr ""
+
+msgid "banner_button_text_default"
+msgstr ""
+
 msgid "wait_verdict_text"
 msgstr ""
 
